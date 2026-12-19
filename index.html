@@ -333,7 +333,7 @@
   <div class="panel">
     <h1 id="ov-title">Саян: Тыгыдык по комнате 3D</h1>
     <div id="ov-reason"></div>
-    <p class="sub" id="ov-sub">Собирай стаю Саянов до x9 через зелёные ворота и решай примеры в уме. Ошибка на вопросе стоит жизнь и 2 котов.</p>
+    <p class="sub" id="ov-sub">Собирай стаю Саянов до x99 через зелёные ворота и решай примеры в уме. Ошибка на вопросе стоит жизнь и 2 котов.</p>
     <div id="ov-stats">
       <div class="stat-cell"><b id="st-correct">0</b><span>Верные ворота</span></div>
       <div class="stat-cell"><b id="st-wrong">0</b><span>Ошибки</span></div>
@@ -438,7 +438,8 @@
   const ROOM_W = 11.6;
   const ROOM_H = 6.9;
   const ROOM_LEN = 148;
-  const MAX_PACK = 9;
+  const MAX_PACK = 99;
+  const MAX_VISIBLE_MINIS = 16;
 
   // Deterministic pseudo-random helper for consistent textures
   function mulberry32(a) {
@@ -1625,12 +1626,69 @@
   const sayan = buildSayan3D(1);
   scene.add(sayan);
 
-  // Mini-Sayan squad
+  // Lightweight shared-geometry mini-Sayan pool (scales to x99 pack with minimal GPU cost)
+  const miniGeo = {
+    body: new THREE.SphereGeometry(0.32, 8, 7),
+    head: new THREE.SphereGeometry(0.28, 8, 7),
+    ear: new THREE.ConeGeometry(0.09, 0.19, 4),
+    tail: new THREE.CylinderGeometry(0.04, 0.055, 0.38, 6),
+    shadow: new THREE.CircleGeometry(0.32, 10)
+  };
+  const miniMat = {
+    fur: new THREE.MeshLambertMaterial({ color: 0x7b828c }),
+    dark: new THREE.MeshLambertMaterial({ color: 0x525861 }),
+    innerEar: new THREE.MeshBasicMaterial({ color: 0xe6a8b8 }),
+    shadow: new THREE.MeshBasicMaterial({ color: 0x2f2014, transparent: true, opacity: 0.24 })
+  };
+
+  function buildMiniSayanLite() {
+    const cat = new THREE.Group();
+    const bodyPivot = new THREE.Group();
+    cat.add(bodyPivot);
+
+    const body = new THREE.Mesh(miniGeo.body, miniMat.fur);
+    body.scale.set(0.92, 0.85, 1.38);
+    body.position.set(0, 0.32, 0);
+    bodyPivot.add(body);
+
+    const head = new THREE.Mesh(miniGeo.head, miniMat.fur);
+    head.position.set(0, 0.52, -0.34);
+    bodyPivot.add(head);
+
+    [-0.14, 0.14].forEach(x => {
+      const ear = new THREE.Mesh(miniGeo.ear, miniMat.fur);
+      ear.position.set(x, 0.77, -0.32);
+      ear.rotation.z = x < 0 ? 0.16 : -0.16;
+      bodyPivot.add(ear);
+      const inner = new THREE.Mesh(miniGeo.ear, miniMat.innerEar);
+      inner.scale.setScalar(0.55);
+      inner.position.set(x, 0.75, -0.35);
+      inner.rotation.z = x < 0 ? 0.16 : -0.16;
+      bodyPivot.add(inner);
+    });
+
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(0, 0.38, 0.42);
+    const tail = new THREE.Mesh(miniGeo.tail, miniMat.dark);
+    tail.position.set(0, 0.16, 0.08);
+    tail.rotation.x = 0.45;
+    tailPivot.add(tail);
+    bodyPivot.add(tailPivot);
+
+    const shadow = new THREE.Mesh(miniGeo.shadow, miniMat.shadow);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.025;
+    cat.add(shadow);
+
+    cat.userData = { bodyPivot, tailPivot, shadow, lite: true };
+    return cat;
+  }
+
   const miniCats = [];
   function syncPackVisuals() {
-    const want = Math.min(MAX_PACK - 1, Math.max(0, packCount - 1));
+    const want = Math.min(MAX_VISIBLE_MINIS, Math.max(0, packCount - 1));
     while (miniCats.length < want) {
-      const m = buildSayan3D(0.55);
+      const m = buildMiniSayanLite();
       scene.add(m);
       miniCats.push(m);
     }
@@ -2561,23 +2619,23 @@
     u.tailPivot.rotation.z = Math.sin(runCycle * 0.7) * 0.4 - diffX * 0.12;
     updateCatExpression(sayan, dt, earPin);
 
-    // Update mini-Sayan squad following behind
+    // Update lightweight mini-Sayan squad in a compact V-formation
     miniCats.forEach((m, idx) => {
-      const row = Math.floor(idx / 2) + 1;
-      const side = idx % 2 === 0 ? -1 : 1;
-      const tx = playerX + side * (0.76 + (row % 2) * 0.28);
-      const tz = row * 0.96;
-      m.position.x += (tx - m.position.x) * Math.min(1, dt * 8);
+      const row = Math.floor(idx / 4) + 1;
+      const col = idx % 4;
+      const side = col % 2 === 0 ? -1 : 1;
+      const spread = (Math.floor(col / 2) + 1) * 0.62 + row * 0.12;
+      const tx = playerX + side * spread;
+      const tz = 0.85 + row * 0.88 + (col > 1 ? 0.22 : 0);
+      m.position.x += (tx - m.position.x) * Math.min(1, dt * 8.5);
       m.position.z = tz;
-      m.position.y = Math.max(0, playerY * 0.68);
+      const hop = Math.abs(Math.sin(runCycle * 0.9 + idx * 0.7)) * 0.12;
+      m.position.y = Math.max(0, playerY * 0.62);
       const mu = m.userData;
+      mu.bodyPivot.position.y = hop;
       mu.bodyPivot.rotation.z = -(tx - m.position.x) * 0.2;
-      mu.legs[0].rotation.x = Math.sin(runCycle + idx) * 0.85;
-      mu.legs[1].rotation.x = Math.sin(runCycle + idx + Math.PI) * 0.85;
-      mu.legs[2].rotation.x = Math.sin(runCycle + idx + Math.PI) * 0.85;
-      mu.legs[3].rotation.x = Math.sin(runCycle + idx) * 0.85;
-      mu.tailPivot.rotation.z = Math.sin(runCycle * 0.7 + idx) * 0.4;
-      updateCatExpression(m, dt, earPin * 0.8);
+      mu.tailPivot.rotation.z = Math.sin(runCycle * 0.75 + idx) * 0.42;
+      mu.shadow.scale.setScalar(Math.max(0.55, 1 - (m.position.y + hop) * 0.35));
     });
 
     // Camera follow
