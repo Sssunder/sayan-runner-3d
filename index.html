@@ -394,6 +394,29 @@
   }
   #share-btn.show { display: block; }
   #share-btn:active { transform: scale(0.98); }
+
+  .cam-wrap {
+    position: fixed !important;
+    right: 16px !important;
+    bottom: 84px !important;
+    z-index: 16 !important;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+  .cam-wrap.reacting {
+    transform: scale(1.16) !important;
+  }
+  #cam-img, #cam-video {
+    width: 100px !important;
+    height: 100px !important;
+    border-width: 3.5px !important;
+  }
+  .cam-wrap.reacting #cam-img, .cam-wrap.reacting #cam-video {
+    box-shadow: 0 0 28px rgba(34, 211, 238, 0.92), 0 0 0 4px rgba(212, 168, 86, 0.72) !important;
+  }
+  @media (max-width: 600px) {
+    .cam-wrap { right: 12px !important; bottom: 78px !important; }
+    #cam-img, #cam-video { width: 82px !important; height: 82px !important; }
+  }
 </style>
 </head>
 <body>
@@ -2305,12 +2328,13 @@
     const group = new THREE.Group();
     group.position.set(0, 0, z);
     const goodPool = [
+      { label: '+1', sub: 'СТАЯ', op: 'add', val: 1 },
+      { label: '+2', sub: 'СТАЯ', op: 'add', val: 2 },
       { label: '+3', sub: 'СТАЯ', op: 'add', val: 3 },
-      { label: '+5', sub: 'СТАЯ', op: 'add', val: 5 },
-      { label: '×2', sub: 'БУСТ', op: 'mul', val: 2 }
+      ...(packCount <= 12 && Math.random() < 0.35 ? [{ label: '×2', sub: 'МАКС +6', op: 'mulcap', val: 2 }] : [])
     ];
     const badPool = [
-      { label: '−2', sub: 'ОПАСНО', op: 'sub', val: 2 },
+      { label: '−3', sub: 'ОПАСНО', op: 'sub', val: 3 },
       { label: '−4', sub: 'ЛОВУШКА', op: 'sub', val: 4 },
       { label: '÷2', sub: 'МИНУС', op: 'div', val: 2 }
     ];
@@ -2521,6 +2545,7 @@
       camImg.src = src;
     }
     camImg.classList.add('bounce');
+    if (camImg.parentElement) { camImg.parentElement.classList.add('reacting'); clearTimeout(window.__camReactT); window.__camReactT = setTimeout(() => camImg.parentElement.classList.remove('reacting'), mp4 ? 2900 : 1200); }
     setTimeout(() => camImg.classList.remove('bounce'), 220);
   }
 
@@ -3003,11 +3028,14 @@
       } else if (e.userData.type === 'boss' && !e.userData.resolved && e.position.z >= -0.8) {
         e.userData.resolved = true;
         if (packCount >= e.userData.need) {
+          const spent = Math.max(1, Math.floor(e.userData.need * 0.5));
+          packCount = Math.max(1, packCount - spent);
+          syncPackVisuals();
           score += 300;
           turboTimer = 3.2;
           spawnBurst(0, 1.2, 0, 0x22d3ee, 28);
           spawnPopup(0, 2.5, 0, '+300 БОСС!', 'gold');
-          showToast('Стая снесла пылесос! +300');
+          showToast(`Стая снесла пылесос! +300 (−${spent} на атаку)`);
           setCamReaction('assets/secret_1.jpg', 'ПОБЕДА!', 'assets/secret_1.mp4');
           playSfx('levelup', 0.5);
         } else {
@@ -3058,6 +3086,7 @@
           const prev = packCount;
           if (p.op === 'add') packCount = Math.min(MAX_PACK, packCount + p.val);
           else if (p.op === 'mul') packCount = Math.min(MAX_PACK, packCount * p.val);
+          else if (p.op === 'mulcap') packCount = Math.min(MAX_PACK, packCount + Math.min(6, packCount));
           else if (p.op === 'sub') packCount = Math.max(1, packCount - p.val);
           else if (p.op === 'div') packCount = Math.max(1, Math.floor(packCount / p.val));
           if (packCount > maxPack) maxPack = packCount;
