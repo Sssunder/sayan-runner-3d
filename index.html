@@ -580,12 +580,114 @@
     #tut-text { font-size: 13px; }
     #overlay .panel { padding: 13px 14px; }
   }
+
+  #ghost-badge-3d {
+    position: fixed;
+    pointer-events: none;
+    z-index: 11;
+    transform: translate(-50%, -100%);
+    background: rgba(8, 30, 48, 0.88);
+    border: 1.5px solid #38bdf8;
+    color: #bae6fd;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+    display: none;
+    white-space: nowrap;
+  }
+  #challenge-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(8, 47, 73, 0.94);
+    border: 1.5px solid #38bdf8;
+    color: #bae6fd;
+    border-radius: 12px;
+    padding: 6px 10px;
+    margin: 0 0 9px;
+    font-size: 12px;
+    font-weight: 800;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+  }
+  #challenge-banner.show { display: flex; }
+  #clear-challenge-btn {
+    background: transparent;
+    border: 1px solid rgba(186, 230, 253, 0.5);
+    color: #bae6fd;
+    border-radius: 999px;
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  #daily-btn {
+    width: 100%;
+    margin: 0 0 9px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(212, 168, 86, 0.55);
+    background: rgba(18, 35, 50, 0.88);
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  #daily-btn.active {
+    background: linear-gradient(90deg, rgba(14, 116, 144, 0.95), rgba(56, 189, 248, 0.92));
+    color: #06202b;
+    border-color: #bae6fd;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+  }
+  #overlay.is-over #daily-btn, #overlay.has-challenge #daily-btn { display: none; }
+  #challenge-share-box {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  #challenge-share-box.show { display: flex; }
+  #player-name-input {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(56, 189, 248, 0.55);
+    background: rgba(10, 22, 34, 0.94);
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+  }
+  #player-name-input:focus { border-color: #7dd3fc; box-shadow: 0 0 10px rgba(56, 189, 248, 0.4); }
+  #challenge-btn {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1.5px solid #38bdf8;
+    background: linear-gradient(90deg, #0369a1, #0ea5e9);
+    color: #f0f9ff;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(14, 165, 233, 0.35);
+  }
+  #challenge-btn:active { transform: scale(0.98); }
+  @media (max-width: 600px) {
+    #daily-btn { padding: 6px 10px; margin-bottom: 7px; }
+    #challenge-banner { padding: 5px 9px; margin-bottom: 7px; font-size: 11px; }
+  }
 </style>
 </head>
 <body>
 
 <div id="speed-lines"></div>
 <div id="pack-badge-3d">×1</div>
+<div id="ghost-badge-3d">👻 Тень</div>
 <div id="boss-bar"><div id="boss-lbl">ПЫЛЕСОС</div><div id="boss-track"><div id="boss-fill"></div></div></div>
 <div id="tut-card"><div class="tut-top"><span id="tut-step-badge">Шаг 1/4</span><button id="tut-skip-btn" type="button">Пропустить</button></div><div id="tut-text"></div></div>
 <div class="pop-layer" id="pop-layer"></div>
@@ -635,6 +737,7 @@
   <div class="panel">
     <h1 id="ov-title">Саян: Тыгыдык по комнате 3D</h1>
     <div id="ov-reason"></div>
+    <div id="challenge-banner"><span id="challenge-text"></span><button id="clear-challenge-btn" type="button" title="Сбросить вызов">✕</button></div>
     <p class="sub" id="ov-sub">Меняй полосы, собирай котов в зелёных воротах и решай короткие примеры.</p>
     <div id="ov-stats">
       <div class="stat-cell"><b id="st-correct">0</b><span>Верные ворота</span></div>
@@ -649,8 +752,10 @@
       <button class="gbtn" data-g="3" type="button">Сложный</button>
       <button class="gbtn" data-g="4" type="button">Хардкор</button>
     </div>
+    <button id="daily-btn" type="button">📅 Забег дня (общая трасса)</button>
     <button class="action-btn" id="start-btn" type="button">ПОГНАЛИ!</button>
     <button id="share-btn" type="button">📤 Поделиться рекордом</button>
+    <div id="challenge-share-box"><input id="player-name-input" type="text" maxlength="14" placeholder="Твоё имя для тени"><button id="challenge-btn" type="button">👻 Бросить вызов (ссылка с тенью)</button></div>
     <button id="tut-replay-btn" type="button">🎓 Обучение (4 шага)</button>
     <div class="best-line" id="ov-best">Рекорд: 0 · Макс. стая: 1</div>
   </div>
@@ -804,6 +909,70 @@
       t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
+  }
+
+  let runRng = Math.random;
+  function runRand() { return runRng(); }
+  function getDailySeed() {
+    const d = new Date();
+    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  }
+  function rlePack(digits) {
+    if (!digits.length) return '';
+    let out = '';
+    let i = 0;
+    while (i < digits.length) {
+      const ch = digits[i];
+      let j = i + 1;
+      while (j < digits.length && digits[j] === ch) j++;
+      const runLen = j - i;
+      if (runLen >= 3) out += ch + 'x' + runLen + ';';
+      else out += ch.repeat(runLen);
+      i = j;
+    }
+    return out;
+  }
+  function rleUnpack(str) {
+    const out = [];
+    if (typeof str !== 'string') return out;
+    const re = /([0-5])x(\d+);|([0-5])/g;
+    let m;
+    while ((m = re.exec(str)) !== null && out.length < 760) {
+      if (m[1] !== undefined) {
+        const count = Math.min(760 - out.length, Number(m[2]) || 0);
+        for (let k = 0; k < count; k++) out.push(Number(m[1]));
+      } else if (m[3] !== undefined) {
+        out.push(Number(m[3]));
+      }
+    }
+    return out;
+  }
+  function encodeGhostPayload(obj) {
+    const json = JSON.stringify(obj);
+    const b64 = btoa(unescape(encodeURIComponent(json)));
+    return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function decodeGhostPayload(str) {
+    try {
+      if (!str || typeof str !== 'string') return null;
+      let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const json = decodeURIComponent(escape(atob(b64)));
+      const obj = JSON.parse(json);
+      if (!obj || typeof obj !== 'object') return null;
+      const frames = Array.isArray(obj.frames) ? obj.frames : rleUnpack(obj.r || '');
+      if (!frames.length) return null;
+      return {
+        n: String(obj.n || 'Соперник').slice(0, 14),
+        s: Number(obj.s) || getDailySeed(),
+        g: String(obj.g || '1'),
+        sc: Math.max(0, Number(obj.sc) || 0),
+        t: Number(obj.t) || 0,
+        frames
+      };
+    } catch (_) {
+      return null;
+    }
   }
 
   // Calm matte natural oak planks (longitudinal, subtle grain, zero strobe/moiré)
@@ -2037,6 +2206,59 @@
     return cat;
   }
 
+  function buildGhostSayan() {
+    const cat = new THREE.Group();
+    const gBody = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.56, depthWrite: false });
+    const gEar = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.78, depthWrite: false });
+    const gHalo = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.85, depthWrite: false });
+
+    const bodyPivot = new THREE.Group();
+    cat.add(bodyPivot);
+
+    const body = new THREE.Mesh(miniGeo.body, gBody);
+    body.scale.set(0.76, 0.78, 1.48);
+    body.position.set(0, 0.34, 0);
+    bodyPivot.add(body);
+
+    const head = new THREE.Mesh(miniGeo.head, gBody);
+    head.position.set(0, 0.54, -0.34);
+    bodyPivot.add(head);
+
+    [-0.14, 0.14].forEach(x => {
+      const ear = new THREE.Mesh(miniGeo.ear, gBody);
+      ear.position.set(x, 0.79, -0.32);
+      ear.rotation.z = x < 0 ? 0.16 : -0.16;
+      bodyPivot.add(ear);
+      const inner = new THREE.Mesh(miniGeo.ear, gEar);
+      inner.scale.setScalar(0.55);
+      inner.position.set(x, 0.77, -0.35);
+      inner.rotation.z = x < 0 ? 0.16 : -0.16;
+      bodyPivot.add(inner);
+    });
+
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(0, 0.4, 0.42);
+    const tail = new THREE.Mesh(miniGeo.tail, gEar);
+    tail.position.set(0, 0.16, 0.08);
+    tail.rotation.x = 0.45;
+    tailPivot.add(tail);
+    bodyPivot.add(tailPivot);
+
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 8, 20), gHalo);
+    halo.rotation.x = Math.PI / 2;
+    halo.position.y = 0.08;
+    cat.add(halo);
+
+    cat.scale.setScalar(1.15);
+    cat.userData = { bodyPivot, tailPivot, halo };
+    return cat;
+  }
+
+  const GHOST_Z = -1.6;
+  const ghostCat = buildGhostSayan();
+  ghostCat.visible = false;
+  scene.add(ghostCat);
+
   const miniCats = [];
   function syncPackVisuals() {
     const want = Math.min(MAX_VISIBLE_MINIS, Math.max(0, packCount - 1));
@@ -2219,9 +2441,9 @@
   let currentGrade = '1';
   function getQuestion() {
     let q = '', ans = 0;
-    const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    const ri = (a, b) => a + Math.floor(runRand() * (b - a + 1));
     if (currentGrade === '1') {
-      if (Math.random() < 0.55) {
+      if (runRand() < 0.55) {
         const a = ri(2, 10), b = ri(2, 9);
         q = `${a} + ${b} = ?`; ans = a + b;
       } else {
@@ -2229,7 +2451,7 @@
         q = `${a} − ${b} = ?`; ans = a - b;
       }
     } else if (currentGrade === '2') {
-      const t = Math.random();
+      const t = runRand();
       if (t < 0.42) {
         const a = ri(2, 5), b = ri(2, 9);
         q = `${a} × ${b} = ?`; ans = a * b;
@@ -2241,7 +2463,7 @@
         q = `${a} − ${b} = ?`; ans = a - b;
       }
     } else if (currentGrade === '3') {
-      const t = Math.random();
+      const t = runRand();
       if (t < 0.55) {
         const a = ri(3, 9), b = ri(3, 9);
         q = `${a} × ${b} = ?`; ans = a * b;
@@ -2251,7 +2473,7 @@
       }
     } else {
       // Grade 4: quick mental math (no ugly division like 394 / 8)
-      const t = Math.random();
+      const t = runRand();
       if (t < 0.35) {
         const a = [11, 12, 15, 20, 25][ri(0, 4)], b = ri(2, 5);
         q = `${a} × ${b} = ?`; ans = a * b;
@@ -2285,7 +2507,7 @@
     const opts = Array.from(set);
     // Fisher-Yates shuffle
     for (let i = opts.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(runRand() * (i + 1));
       [opts[i], opts[j]] = [opts[j], opts[i]];
     }
     // Critical fix: search numeric ans in numeric opts array!
@@ -2727,7 +2949,7 @@
       { label: '+1', sub: 'СТАЯ', op: 'add', val: 1 },
       { label: '+2', sub: 'СТАЯ', op: 'add', val: 2 },
       { label: '+3', sub: 'СТАЯ', op: 'add', val: 3 },
-      ...(packCount <= 12 && Math.random() < 0.35 ? [{ label: '×2', sub: 'МАКС +6', op: 'mulcap', val: 2 }] : [])
+      ...(packCount <= 12 && runRand() < 0.35 ? [{ label: '×2', sub: 'МАКС +6', op: 'mulcap', val: 2 }] : [])
     ];
     const badPool = [
       { label: '−3', sub: 'ОПАСНО', op: 'sub', val: 3 },
@@ -2735,15 +2957,15 @@
       { label: '÷2', sub: 'МИНУС', op: 'div', val: 2 }
     ];
     const opts = forcedOpts ? forcedOpts.slice() : [
-      goodPool[Math.floor(Math.random() * goodPool.length)],
-      badPool[Math.floor(Math.random() * badPool.length)],
-      Math.random() < 0.5
-        ? goodPool[Math.floor(Math.random() * goodPool.length)]
-        : badPool[Math.floor(Math.random() * badPool.length)]
+      goodPool[Math.floor(runRand() * goodPool.length)],
+      badPool[Math.floor(runRand() * badPool.length)],
+      runRand() < 0.5
+        ? goodPool[Math.floor(runRand() * goodPool.length)]
+        : badPool[Math.floor(runRand() * badPool.length)]
     ];
     if (!forcedOpts) {
       for (let i = opts.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(runRand() * (i + 1));
         [opts[i], opts[j]] = [opts[j], opts[i]];
       }
     }
@@ -2861,6 +3083,63 @@
   let shake = 0;
   let best = Number(localStorage.getItem('sayan_runner_best') || 0);
   let bestPack = Number(localStorage.getItem('sayan_runner_best_pack') || 1);
+  let dailyMode = false;
+  let challengeGhost = null;
+  let activeGhost = null;
+  let ghostBeaten = false;
+  let ghostX = 0, ghostY = 0, ghostVelY = 0, ghostJumping = false;
+  let runTime = 0, recordAccum = 0, recordedDigits = [];
+  let activeSeed = null;
+  let lastRunGhost = null;
+  let lastChallengeUrl = '';
+  let playerName = localStorage.getItem('sayan_runner_name') || 'Саян-игрок';
+
+  function buildChallengeUrl(customName) {
+    const src = lastRunGhost || {
+      n: playerName,
+      s: activeSeed || getDailySeed(),
+      g: currentGrade,
+      sc: score,
+      t: Number(runTime.toFixed(1)),
+      frames: recordedDigits.map(Number)
+    };
+    const nm = String(customName || src.n || playerName || 'Саян-игрок').trim().slice(0, 14) || 'Саян-игрок';
+    const payload = {
+      n: nm,
+      s: src.s,
+      g: src.g,
+      sc: src.sc,
+      t: src.t,
+      r: rlePack((src.frames || []).map(String))
+    };
+    const url = window.location.origin + window.location.pathname + '#g=' + encodeGhostPayload(payload);
+    lastChallengeUrl = url;
+    return url;
+  }
+
+  function loadSavedGhost(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      return decodeGhostPayload(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveGhostToStorage(key, obj) {
+    try {
+      const encoded = encodeGhostPayload({
+        n: obj.n,
+        s: obj.s,
+        g: obj.g,
+        sc: obj.sc,
+        t: obj.t,
+        r: rlePack(obj.frames.map(String))
+      });
+      localStorage.setItem(key, encoded);
+    } catch (_) {}
+  }
 
   // Read-only debug hook for automated checks
   Object.defineProperty(window, '__SAYAN_DEBUG', {
@@ -2876,6 +3155,15 @@
       turboTimer,
       quizStreak,
       scoreMult: getDiff().scoreMult,
+      activeSeed,
+      dailyMode,
+      ghostActive: !!(activeGhost && ghostCat.visible),
+      ghostName: activeGhost ? activeGhost.n : null,
+      ghostScore: activeGhost ? activeGhost.sc : null,
+      ghostBeaten,
+      recordedCount: recordedDigits.length,
+      lastChallengeUrl,
+      getChallengeUrl: () => buildChallengeUrl(),
       activeBoss: activeBoss ? { hp: activeBoss.userData.hp, hpMax: activeBoss.userData.hpMax, phase: activeBoss.userData.phase, phaseTimer: Number(activeBoss.userData.phaseTimer.toFixed(2)), active: activeBoss.userData.active, attackLane: activeBoss.userData.attackLane, dangerLanes: activeBoss.userData.dangerLanes } : null,
       inTutorial,
       tutStep,
@@ -2908,6 +3196,14 @@
   const tutText = document.getElementById('tut-text');
   const tutSkipBtn = document.getElementById('tut-skip-btn');
   const tutReplayBtn = document.getElementById('tut-replay-btn');
+  const ghostBadge3D = document.getElementById('ghost-badge-3d');
+  const challengeBanner = document.getElementById('challenge-banner');
+  const challengeText = document.getElementById('challenge-text');
+  const clearChallengeBtn = document.getElementById('clear-challenge-btn');
+  const dailyBtn = document.getElementById('daily-btn');
+  const challengeShareBox = document.getElementById('challenge-share-box');
+  const playerNameInput = document.getElementById('player-name-input');
+  const challengeBtn = document.getElementById('challenge-btn');
   let activeBoss = null;
   const elBest = document.getElementById('best');
   const elCombo = document.getElementById('combo');
@@ -2967,6 +3263,44 @@
 
   elBest.textContent = best;
   refreshMenuBestLine();
+  if (playerNameInput) {
+    playerNameInput.value = localStorage.getItem('sayan_runner_name') || '';
+    playerNameInput.addEventListener('keydown', e => e.stopPropagation());
+    playerNameInput.addEventListener('input', () => {
+      playerName = playerNameInput.value.trim().slice(0, 14) || 'Саян-игрок';
+      localStorage.setItem('sayan_runner_name', playerName);
+    });
+  }
+  function updateChallengeBanner() {
+    if (!challengeBanner || !challengeText) return;
+    if (challengeGhost) {
+      challengeText.textContent = `👻 Вызов от ${challengeGhost.n}: ${challengeGhost.sc} очков`;
+      challengeBanner.classList.add('show');
+      overlay.classList.add('has-challenge');
+    } else {
+      challengeBanner.classList.remove('show');
+      overlay.classList.remove('has-challenge');
+    }
+  }
+  // Parse incoming #g=... challenge or ?daily=1 query param
+  (function parseIncomingChallenge() {
+    const qParams = new URLSearchParams(window.location.search);
+    if (qParams.get('daily') === '1') {
+      dailyMode = true;
+      if (dailyBtn) dailyBtn.classList.add('active');
+    }
+    const h = window.location.hash || '';
+    if (h.startsWith('#g=')) {
+      const parsed = decodeGhostPayload(h.slice(3));
+      if (parsed) {
+        challengeGhost = parsed;
+        currentGrade = DIFF_CONFIG[parsed.g] ? parsed.g : '1';
+        document.querySelectorAll('.gbtn').forEach(b => b.classList.toggle('active', b.dataset.g === currentGrade));
+        refreshMenuBestLine();
+        updateChallengeBanner();
+      }
+    }
+  })();
   if (controlsHint) controlsHint.classList.add('hide-hint');
   ovBest.textContent = `Рекорд: ${best} · Макс. стая: x${bestPack}`;
 
@@ -3196,7 +3530,37 @@
       maxPack = Math.max(maxPack, packCount);
       syncPackVisuals();
     }
-    const runTut = !testBoss && (forceTutorial === true || !tutDone);
+    if (challengeShareBox) challengeShareBox.classList.remove('show');
+    if (challengeGhost) {
+      activeSeed = challengeGhost.s;
+    } else if (dailyMode) {
+      activeSeed = getDailySeed();
+    } else {
+      activeSeed = Math.floor(Math.random() * 2147483640) + 1;
+    }
+    runRng = mulberry32(activeSeed);
+    runTime = 0;
+    recordAccum = 0;
+    recordedDigits = [];
+    ghostBeaten = false;
+    ghostX = 0; ghostY = 0; ghostVelY = 0; ghostJumping = false;
+    lastRunGhost = null;
+
+    const runTut = !testBoss && !challengeGhost && (forceTutorial === true || !tutDone);
+    if (challengeGhost) {
+      activeGhost = challengeGhost;
+    } else if (dailyMode) {
+      activeGhost = loadSavedGhost('sayan_runner_daily_ghost_' + getDailySeed());
+    } else {
+      activeGhost = loadSavedGhost('sayan_runner_pb_ghost_' + currentGrade);
+    }
+    if (activeGhost && !runTut) {
+      ghostCat.visible = true;
+      ghostCat.position.set(0, 0, GHOST_Z);
+    } else {
+      ghostCat.visible = false;
+      if (ghostBadge3D) ghostBadge3D.style.display = 'none';
+    }
     if (runTut) {
       inTutorial = true;
       speed = 7.6;
@@ -3260,7 +3624,29 @@
     if (tutCard) tutCard.classList.remove('show');
     if (bossBar) bossBar.classList.remove('show');
     if (controlsHint) controlsHint.classList.add('hide-hint');
+    if (recordedDigits.length > 0) {
+      lastRunGhost = {
+        n: playerName,
+        s: activeSeed || getDailySeed(),
+        g: currentGrade,
+        sc: score,
+        t: Number(runTime.toFixed(1)),
+        frames: recordedDigits.map(Number)
+      };
+      if (dailyMode) {
+        const dKey = 'sayan_runner_daily_ghost_' + getDailySeed();
+        const prevD = loadSavedGhost(dKey);
+        if (!prevD || score > prevD.sc) saveGhostToStorage(dKey, lastRunGhost);
+      } else {
+        const pKey = 'sayan_runner_pb_ghost_' + currentGrade;
+        const prevP = loadSavedGhost(pKey);
+        if (!prevP || score > prevP.sc) saveGhostToStorage(pKey, lastRunGhost);
+      }
+    }
+    ghostCat.visible = false;
+    if (ghostBadge3D) ghostBadge3D.style.display = 'none';
     if (shareBtn && state === 'over') shareBtn.classList.add('show');
+    if (challengeShareBox && state === 'over') challengeShareBox.classList.add('show');
     qWrap.classList.remove('show');
     setCamReaction('assets/photo_grumpy.jpg', '0 жизней');
     beep(240, 0.34, 'sawtooth', 0.065, 110);
@@ -3343,6 +3729,52 @@
   startBtn.addEventListener('click', () => startGame(false));
   if (tutReplayBtn) tutReplayBtn.addEventListener('click', () => startGame(true));
   if (tutSkipBtn) tutSkipBtn.addEventListener('click', () => finishTutorial(true));
+  if (dailyBtn) dailyBtn.addEventListener('click', () => {
+    dailyMode = !dailyMode;
+    dailyBtn.classList.toggle('active', dailyMode);
+    if (dailyMode) {
+      const ds = getDailySeed();
+      const s = String(ds);
+      showToast(`Забег дня: ${s.slice(6, 8)}.${s.slice(4, 6)}`);
+    }
+  });
+  if (clearChallengeBtn) clearChallengeBtn.addEventListener('click', () => {
+    challengeGhost = null;
+    updateChallengeBanner();
+    try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (_) {}
+  });
+  if (challengeBtn) challengeBtn.addEventListener('click', () => {
+    const typed = playerNameInput ? playerNameInput.value.trim().slice(0, 14) : '';
+    if (typed) {
+      playerName = typed;
+      localStorage.setItem('sayan_runner_name', playerName);
+    }
+    const url = buildChallengeUrl(playerName);
+    const doneUi = () => {
+      challengeBtn.textContent = '✅ Ссылка с тенью скопирована!';
+      showToast('Ссылка скопирована! Отправь в чат 👻');
+      setTimeout(() => { challengeBtn.textContent = '👻 Бросить вызов (ссылка с тенью)'; }, 2400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(doneUi).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+        doneUi();
+      });
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+      doneUi();
+    }
+  });
 
   document.getElementById('grade-row').addEventListener('click', e => {
     const btn = e.target.closest('.gbtn');
@@ -3387,7 +3819,7 @@
   let last = performance.now();
   function loop(now) {
     requestAnimationFrame(loop);
-    const rawDt = Math.min((now - last) / 1000, 0.05);
+    const rawDt = Math.max(0, Math.min((now - last) / 1000, 0.05));
     last = now;
 
     if (state === 'paused') {
@@ -3600,6 +4032,7 @@
     shake = Math.max(0, shake - dt * 1.85);
     camera.position.set(playerX * 0.32 + sx, 3.45 + playerY * 0.22 + sy, 6.9);
     camera.lookAt(playerX * 0.22, 0.98, -5);
+    camera.updateMatrixWorld();
 
     // Spawn waves
     spawnTimer -= dt;
@@ -3623,13 +4056,13 @@
         spawnAdGateRow(-46);
         spawnTimer = 2.0;
       } else {
-        const safeLane = Math.floor(Math.random() * 3);
+        const safeLane = Math.floor(runRand() * 3);
         const doubleChance = Math.min(0.85, 0.48 + Math.max(0, speed - 16) * 0.015);
-        const obstacleCount = (waveCount >= 6 && speed > diffCfg.baseSpeed + 3.0 && Math.random() < doubleChance) ? 2 : 1;
+        const obstacleCount = (waveCount >= 6 && speed > diffCfg.baseSpeed + 3.0 && runRand() < doubleChance) ? 2 : 1;
         const blocked = [0, 1, 2].filter(l => l !== safeLane);
-        if (blocked.length > 1 && Math.random() < 0.5) blocked.reverse();
+        if (blocked.length > 1 && runRand() < 0.5) blocked.reverse();
         blocked.slice(0, obstacleCount).forEach(l => {
-          const r = Math.random();
+          const r = runRand();
           if (waveCount < 3) {
             if (r < 0.55) spawnSlipper(l, -48);
             else spawnBox(l, -48);
@@ -3648,6 +4081,69 @@
     if (!inTutorial && Math.random() < dt * 7) {
       addScore(1 * Math.min(10, Math.max(1, packCount)) * combo);
       updateHud();
+    }
+
+    // Ghost recording & playback
+    if (!inTutorial) {
+      runTime += dt;
+      recordAccum += dt;
+      while (recordAccum >= 0.25 && recordedDigits.length < 720) {
+        recordAccum -= 0.25;
+        recordedDigits.push(String(targetLane + (isJumping ? 3 : 0)));
+      }
+      if (activeGhost) {
+        const gIdx = Math.max(0, Math.floor(runTime / 0.25));
+        if (gIdx < activeGhost.frames.length) {
+          ghostCat.visible = true;
+          const rawCode = Number(activeGhost.frames[gIdx]);
+          const gCode = Number.isFinite(rawCode) ? rawCode : 1;
+          const gLane = Math.max(0, Math.min(2, gCode % 3));
+          const gJump = gCode >= 3;
+          if (!Number.isFinite(ghostX)) ghostX = LANES[gLane];
+          if (!Number.isFinite(ghostY)) ghostY = 0;
+          ghostX += (LANES[gLane] - ghostX) * Math.min(1, dt * 11);
+          if (gJump && !ghostJumping) { ghostJumping = true; ghostVelY = 12.6; }
+          if (ghostJumping) {
+            ghostVelY -= 29 * dt;
+            ghostY += ghostVelY * dt;
+            if (ghostY <= 0) { ghostY = 0; ghostVelY = 0; ghostJumping = false; }
+          }
+          ghostCat.position.set(ghostX, ghostY, GHOST_Z);
+          const gu = ghostCat.userData;
+          gu.bodyPivot.position.y = Math.abs(Math.sin(runCycle * 0.9)) * 0.12;
+          gu.tailPivot.rotation.z = Math.sin(runCycle * 0.75) * 0.42;
+          gu.halo.rotation.z += dt * 2.5;
+          if (ghostBadge3D) {
+            const gv = new THREE.Vector3(ghostX, ghostY + 1.55, GHOST_Z);
+            gv.project(camera);
+            if (Number.isFinite(gv.x) && Number.isFinite(gv.y) && gv.z < 1) {
+              const px = Math.max(46, Math.min(window.innerWidth - 46, (gv.x * 0.5 + 0.5) * window.innerWidth));
+              const py = Math.max(48, Math.min(window.innerHeight - 24, (-gv.y * 0.5 + 0.5) * window.innerHeight));
+              ghostBadge3D.style.left = px + 'px';
+              ghostBadge3D.style.top = py + 'px';
+              ghostBadge3D.textContent = '👻 ' + activeGhost.n;
+              ghostBadge3D.style.display = 'block';
+            } else {
+              ghostBadge3D.style.display = 'none';
+            }
+          }
+        } else if (ghostCat.visible) {
+          ghostCat.visible = false;
+          if (ghostBadge3D) ghostBadge3D.style.display = 'none';
+          spawnBurst(ghostX, 1.0, GHOST_Z, 0x38bdf8, 18);
+        }
+        if (!ghostBeaten && score > activeGhost.sc) {
+          ghostBeaten = true;
+          spawnBurst(ghostX, 1.2, GHOST_Z, 0x22d3ee, 24);
+          spawnPopup(playerX, 2.6, 0, '🏆 ОБОГНАЛ ТЕНЬ!', 'gold');
+          showToast('🏆 Ты побил рекорд тени ' + activeGhost.n + ' (' + activeGhost.sc + ')!');
+          playSfx('levelup', 0.5);
+        }
+      } else if (ghostBadge3D) {
+        ghostBadge3D.style.display = 'none';
+      }
+    } else if (ghostBadge3D) {
+      ghostBadge3D.style.display = 'none';
     }
 
     if (toastTimer > 0) {
