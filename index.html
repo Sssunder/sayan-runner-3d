@@ -1600,23 +1600,23 @@
     const bodyPivot = new THREE.Group();
     cat.add(bodyPivot);
 
-    // Sleek, athletic, slender kitten torso (fit, agile silhouette!)
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.205, 0.72, 12, 20), furBody);
+    // Sleek, athletic, seamless kitten torso (solid fit with neck and legs!)
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.68, 12, 20), furBody);
     torso.rotation.x = Math.PI / 2;
-    torso.scale.set(0.82, 1.06, 0.84);
-    torso.position.set(0, 0.56, 0.04);
+    torso.scale.set(0.84, 1.0, 0.88);
+    torso.position.set(0, 0.5, 0.04);
     torso.castShadow = false;
     bodyPivot.add(torso);
 
     // Trim light-grey chest ruff smoothly blended into torso
-    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.175, 16, 12), furSoftLight);
-    chest.scale.set(0.78, 0.84, 0.72);
-    chest.position.set(0, 0.56, -0.41);
+    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 12), furSoftLight);
+    chest.scale.set(0.84, 0.9, 0.82);
+    chest.position.set(0, 0.51, -0.34);
     bodyPivot.add(chest);
 
     // Graceful slender neck connecting body and head seamlessly
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.155, 0.28, 14), furSolid);
-    neck.position.set(0, 0.71, -0.45);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.165, 0.3, 14), furSolid);
+    neck.position.set(0, 0.68, -0.44);
     neck.rotation.x = 0.34;
     bodyPivot.add(neck);
 
@@ -1759,7 +1759,7 @@
 
     // Neat slender legs & compact plush paws with tiny pink paw pads
     const legs = [];
-    [[-0.16, 0.34, -0.29], [0.16, 0.34, -0.29], [-0.165, 0.34, 0.31], [0.165, 0.34, 0.31]].forEach(([x, y, z]) => {
+    [[-0.125, 0.36, -0.29], [0.125, 0.36, -0.29], [-0.13, 0.36, 0.31], [0.13, 0.36, 0.31]].forEach(([x, y, z]) => {
       const pivot = new THREE.Group();
       pivot.position.set(x, y, z);
       const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.22, 8, 12), furSolid);
