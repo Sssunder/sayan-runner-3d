@@ -1,0 +1,2766 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Саян: Тыгыдык по комнате 3D</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #f6ede0;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    color: #2c221b;
+    touch-action: none;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  #speed-lines {
+    position: fixed; inset: 0; pointer-events: none; z-index: 6;
+    opacity: 0;
+    background: radial-gradient(circle at 50% 50%, transparent 56%, rgba(255, 245, 222, 0.32) 100%);
+    transition: opacity 0.25s;
+  }
+  #speed-lines.fast { opacity: 0.9; }
+
+  .pop-layer { position: fixed; inset: 0; pointer-events: none; z-index: 14; overflow: hidden; }
+  .pop-num {
+    position: absolute;
+    font-weight: 900;
+    font-size: 22px;
+    color: #2a7d4f;
+    text-shadow: 0 2px 0 #fffaf2, 0 4px 10px rgba(44, 34, 27, 0.25);
+    transform: translate(-50%, -50%);
+    animation: floatUp 0.78s ease-out forwards;
+    white-space: nowrap;
+  }
+  .pop-num.bad { color: #b53447; }
+  .pop-num.gold { color: #b86f18; }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, -40%) scale(0.76); }
+    25% { opacity: 1; transform: translate(-50%, -72%) scale(1.2); }
+    100% { opacity: 0; transform: translate(-50%, -165%) scale(1.0); }
+  }
+
+  #hud {
+    position: fixed; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 14px;
+    z-index: 10;
+  }
+  .hud-top {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+  }
+  .stat-group { display: flex; flex-wrap: wrap; gap: 7px; }
+  .right-group { display: flex; align-items: center; gap: 6px; }
+  .pill {
+    background: rgba(252, 247, 239, 0.9);
+    border: 2px solid rgba(115, 82, 54, 0.22);
+    color: #362920;
+    box-shadow: 0 5px 14px rgba(68, 44, 22, 0.14);
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 13px;
+    display: flex; align-items: center; gap: 5px;
+    backdrop-filter: blur(6px);
+  }
+  .pill-score { background: rgba(254, 244, 218, 0.94); border-color: rgba(196, 132, 46, 0.45); color: #7c4a12; }
+  .pill-pack { background: rgba(226, 244, 232, 0.94); border-color: rgba(54, 130, 86, 0.4); color: #1e5c39; }
+  .pill-lives { background: rgba(252, 229, 231, 0.94); border-color: rgba(178, 62, 78, 0.4); color: #8c2635; }
+  .pill-combo { background: #6b4b8a; color: #fffaf2; border-color: #c8b2df; }
+  .pill-turbo {
+    background: linear-gradient(90deg, #d97c2b, #c24c38);
+    color: #fffaf2;
+    border-color: #f6d5a6;
+    animation: pulse 0.45s infinite alternate;
+  }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+  .hud-btn {
+    pointer-events: auto;
+    cursor: pointer;
+    width: 36px; height: 34px;
+    padding: 0;
+    justify-content: center;
+    font-size: 15px;
+    transition: transform 0.1s, background 0.15s;
+  }
+  .hud-btn:hover { background: #fffdf8; }
+  .hud-btn:active { transform: scale(0.93); }
+
+  #question-wrap {
+    position: fixed;
+    top: 62px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    opacity: 0;
+    transition: opacity 0.25s, transform 0.25s;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    pointer-events: none;
+    z-index: 12;
+  }
+  #question-wrap.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #question-bar {
+    background: #fcf4df;
+    color: #2c221b;
+    padding: 9px 22px;
+    border-radius: 999px;
+    font-size: 19px;
+    font-weight: 900;
+    box-shadow: 0 8px 22px rgba(72, 48, 22, 0.24);
+    border: 3px solid #c98636;
+    white-space: nowrap;
+  }
+  #slowmo-track {
+    width: 190px; height: 7px;
+    background: rgba(44, 34, 27, 0.28);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  #slowmo-fill {
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, #3b8d60, #d69c39, #bd4251);
+    transform-origin: left center;
+  }
+
+  #toast {
+    align-self: center;
+    background: rgba(43, 122, 78, 0.94);
+    color: #fffaf2;
+    padding: 7px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 800;
+    box-shadow: 0 8px 20px rgba(44, 34, 27, 0.22);
+    opacity: 0;
+    transform: scale(0.92);
+    transition: opacity 0.18s, transform 0.18s;
+  }
+  #toast.bad { background: rgba(164, 50, 66, 0.95); }
+  #toast.show { opacity: 1; transform: scale(1.03); }
+
+  .hud-bottom {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 10px;
+  }
+  .controls-hint {
+    background: rgba(252, 247, 239, 0.84);
+    border: 1px solid rgba(115, 82, 54, 0.2);
+    padding: 6px 11px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #4f3f33;
+  }
+  .cam-wrap {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+  }
+  .cam-badge {
+    font-size: 10px; font-weight: 800;
+    background: #c2653b; color: #fffaf2;
+    padding: 2px 8px; border-radius: 999px;
+  }
+  #cam-img {
+    width: 68px; height: 68px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 3px solid #cf9448;
+    box-shadow: 0 6px 16px rgba(72, 42, 18, 0.3);
+    background: #e8d5b8;
+    transition: transform 0.15s;
+  }
+  #cam-img.bounce { transform: scale(1.16) rotate(-5deg); }
+
+  #overlay, #pause-overlay {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    padding: 16px 16px 22px;
+    background: radial-gradient(circle at 50% 34%, transparent 30%, rgba(44, 30, 20, 0.42) 100%);
+    pointer-events: auto;
+  }
+  #pause-overlay {
+    justify-content: center;
+    background: rgba(44, 32, 22, 0.46);
+    backdrop-filter: blur(4px);
+    z-index: 25;
+  }
+  #overlay.hidden, #pause-overlay.hidden { display: none; }
+
+  .panel {
+    width: min(390px, 100%);
+    background: rgba(252, 246, 236, 0.96);
+    border: 2px solid rgba(145, 98, 56, 0.28);
+    backdrop-filter: blur(10px);
+    border-radius: 22px;
+    padding: 16px 18px;
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(56, 36, 18, 0.28);
+    color: #2c221b;
+  }
+  h1 { font-size: 22px; margin-bottom: 5px; color: #2c221b; letter-spacing: -0.01em; }
+  .sub { font-size: 13px; color: #5f4e41; margin-bottom: 12px; line-height: 1.38; }
+
+  #ov-reason {
+    display: none;
+    margin: 0 auto 10px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #f8dfe2;
+    color: #8b2837;
+    border: 1px solid rgba(164, 50, 66, 0.28);
+    font-size: 12px;
+    font-weight: 800;
+    width: fit-content;
+    max-width: 100%;
+  }
+  #ov-stats {
+    display: none;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    margin-bottom: 12px;
+  }
+  .stat-cell {
+    background: rgba(239, 228, 210, 0.65);
+    border: 1px solid rgba(130, 94, 60, 0.2);
+    border-radius: 12px;
+    padding: 7px 8px;
+  }
+  .stat-cell b { display: block; font-size: 16px; color: #2c221b; }
+  .stat-cell span { font-size: 11px; color: #6e5a49; font-weight: 700; }
+
+  .grade-row {
+    display: flex; justify-content: center; gap: 6px; margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .gbtn {
+    background: #efe7da;
+    color: #4f3f33;
+    border: 2px solid #d5c5b0;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .gbtn.active {
+    background: #368058; color: #fffaf2; border-color: #266041;
+  }
+
+  .action-btn {
+    width: 100%;
+    padding: 13px 18px;
+    font-size: 16px;
+    font-weight: 900;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(90deg, #cf8334, #be5432);
+    color: #fffaf2;
+    cursor: pointer;
+    box-shadow: 0 8px 18px rgba(170, 78, 38, 0.34);
+    transition: transform 0.12s;
+  }
+  .action-btn:active { transform: scale(0.97); }
+  .action-btn.secondary {
+    margin-top: 8px;
+    background: #eadecc;
+    color: #3d3026;
+    box-shadow: none;
+    border: 1px solid rgba(120, 86, 54, 0.24);
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+
+  .best-line { margin-top: 9px; font-size: 12px; color: #756150; font-weight: 700; }
+
+  .mini-touch {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    display: none; gap: 10px; z-index: 15; pointer-events: auto;
+  }
+  @media (pointer: coarse) { .mini-touch { display: flex; } .controls-hint { display: none; } }
+  .tbtn {
+    width: 54px; height: 48px; border-radius: 14px;
+    background: rgba(252, 247, 239, 0.9); color: #2c221b;
+    border: 2px solid rgba(135, 92, 52, 0.3);
+    font-size: 19px; font-weight: 900;
+  }
+</style>
+</head>
+<body>
+
+<div id="speed-lines"></div>
+<div class="pop-layer" id="pop-layer"></div>
+
+<div id="hud">
+  <div class="hud-top">
+    <div class="stat-group">
+      <div class="pill pill-score">🐾 <span id="score">0</span></div>
+      <div class="pill pill-pack">🐱 x<span id="pack">1</span></div>
+      <div class="pill pill-lives">❤️ <span id="lives">3</span></div>
+      <div class="pill" id="speed-pill">⚡ <span id="speed-val">1.0</span>x</div>
+      <div class="pill pill-combo" id="combo-pill" style="display:none">🔥 x<span id="combo">1</span></div>
+      <div class="pill pill-turbo" id="turbo-pill" style="display:none">ТЫГЫДЫК!</div>
+    </div>
+    <div class="right-group">
+      <div class="pill">🏆 <span id="best">0</span></div>
+      <button class="pill hud-btn" id="mute-btn" type="button" title="Звук (M)">🔊</button>
+      <button class="pill hud-btn" id="pause-btn" type="button" title="Пауза (Esc/P)">⏸</button>
+    </div>
+  </div>
+
+  <div id="question-wrap">
+    <div id="question-bar"></div>
+    <div id="slowmo-track"><div id="slowmo-fill"></div></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <div class="hud-bottom">
+    <div class="controls-hint">A/D или стрелки: полосы. Space/W: прыжок. Esc/P: пауза. M: звук.</div>
+    <div class="cam-wrap">
+      <span class="cam-badge" id="cam-label">Саян Live</span>
+      <img id="cam-img" src="assets/photo_face_closeup.jpg" alt="Саян">
+    </div>
+  </div>
+</div>
+
+<div class="mini-touch" id="touch-bar">
+  <button class="tbtn" id="btn-left" type="button">◀</button>
+  <button class="tbtn" id="btn-jump" type="button">▲</button>
+  <button class="tbtn" id="btn-right" type="button">▶</button>
+</div>
+
+<div id="overlay">
+  <div class="panel">
+    <h1 id="ov-title">Саян: Тыгыдык по комнате 3D</h1>
+    <div id="ov-reason"></div>
+    <p class="sub" id="ov-sub">Собирай стаю Саянов до x9 через зелёные ворота и решай примеры в уме. Ошибка на вопросе стоит жизнь и 2 котов.</p>
+    <div id="ov-stats">
+      <div class="stat-cell"><b id="st-correct">0</b><span>Верные ворота</span></div>
+      <div class="stat-cell"><b id="st-wrong">0</b><span>Ошибки</span></div>
+      <div class="stat-cell"><b id="st-maxpack">x1</b><span>Макс. стая</span></div>
+      <div class="stat-cell"><b id="st-best">0</b><span>Рекорд</span></div>
+    </div>
+    <div class="grade-row" id="grade-row">
+      <button class="gbtn active" data-g="1" type="button">Лёгкий</button>
+      <button class="gbtn" data-g="2" type="button">Средний</button>
+      <button class="gbtn" data-g="3" type="button">Сложный</button>
+      <button class="gbtn" data-g="4" type="button">Хардкор</button>
+    </div>
+    <button class="action-btn" id="start-btn" type="button">ПОГНАЛИ!</button>
+    <div class="best-line" id="ov-best">Рекорд: 0 · Макс. стая: 1</div>
+  </div>
+</div>
+
+<div id="pause-overlay" class="hidden">
+  <div class="panel" style="width:min(310px, 100%)">
+    <h1>Пауза</h1>
+    <p class="sub">Саян переводит дух на ковре.</p>
+    <button class="action-btn" id="resume-btn" type="button">ПРОДОЛЖИТЬ</button>
+    <button class="action-btn secondary" id="restart-btn" type="button">НАЧАТЬ ЗАНОВО</button>
+  </div>
+</div>
+
+<script src="quiz-data.js"></script>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+  // Web Audio effects with mute toggle
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+  let isMuted = localStorage.getItem('sayan_runner_muted') === '1';
+
+  function beep(freq, dur, type = 'sine', vol = 0.075, endFreq = null) {
+    if (isMuted) return;
+    try {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + dur);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  function playChord(notes, dur = 0.16, vol = 0.055) {
+    if (isMuted) return;
+    notes.forEach((f, idx) => {
+      setTimeout(() => beep(f, dur, 'triangle', vol), idx * 45);
+    });
+  }
+
+  // Renderer & Scene (Bright Sunlit Cozy Apartment)
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.prepend(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xf6ede0);
+  scene.fog = new THREE.Fog(0xf6ede0, 40, 114);
+
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 145);
+  camera.position.set(0, 1.68, 6.35);
+  camera.lookAt(0, 0.44, 1.15);
+
+  // Airy sunlit apartment lighting (window daylight + warm floor bounce + cool sky fill)
+  const hemi = new THREE.HemisphereLight(0xfffaf2, 0xc9ab8c, 1.16);
+  scene.add(hemi);
+
+  const sun = new THREE.DirectionalLight(0xfff0d4, 1.26);
+  sun.position.set(10, 18, 14);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.near = 2;
+  sun.shadow.camera.far = 75;
+  sun.shadow.camera.left = -12;
+  sun.shadow.camera.right = 12;
+  sun.shadow.camera.top = 18;
+  sun.shadow.camera.bottom = -38;
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+
+  const fill = new THREE.DirectionalLight(0xd8ecff, 0.48);
+  fill.position.set(-9, 7, -14);
+  scene.add(fill);
+
+  // Constants
+  const LANES = [-2.55, 0, 2.55];
+  const ROOM_W = 11.6;
+  const ROOM_H = 6.9;
+  const ROOM_LEN = 148;
+  const MAX_PACK = 9;
+
+  // Deterministic pseudo-random helper for consistent textures
+  function mulberry32(a) {
+    return function() {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // Calm matte natural oak planks (longitudinal, subtle grain, zero strobe/moiré)
+  function makeWoodTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    const rand = mulberry32(42);
+    ctx.fillStyle = '#b48d68';
+    ctx.fillRect(0, 0, 512, 512);
+    const cols = 6;
+    const pw = 512 / cols;
+    const shades = ['#ae8762', '#b7916d', '#ab835d', '#b48e6a', '#b08965', '#ba9470'];
+    for (let col = 0; col < cols; col++) {
+      const x = col * pw;
+      ctx.fillStyle = shades[col % shades.length];
+      ctx.fillRect(x, 0, pw, 512);
+
+      // Soft plank end joint (staggered)
+      const jointY = Math.floor(((col * 173 + 90) % 420) + 46);
+      ctx.fillStyle = 'rgba(84, 56, 32, 0.22)';
+      ctx.fillRect(x, jointY, pw, 2);
+      ctx.fillStyle = 'rgba(232, 205, 175, 0.14)';
+      ctx.fillRect(x, jointY + 2, pw, 1);
+
+      // Subtle low-contrast longitudinal wood grain
+      for (let g = 0; g < 16; g++) {
+        const gx = x + 4 + rand() * (pw - 8);
+        const gw = 1.5 + rand() * 3.5;
+        ctx.fillStyle = rand() > 0.45 ? 'rgba(92, 60, 34, 0.045)' : 'rgba(225, 194, 160, 0.04)';
+        ctx.fillRect(gx, 0, gw, 512);
+      }
+
+      // Soft plank knot
+      if (col % 2 === 1) {
+        const ky = 80 + rand() * 340;
+        const kx = x + 16 + rand() * (pw - 32);
+        ctx.fillStyle = 'rgba(88, 56, 32, 0.11)';
+        ctx.beginPath();
+        ctx.ellipse(kx, ky, 4, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Vertical seam
+      ctx.fillStyle = 'rgba(78, 50, 28, 0.22)';
+      ctx.fillRect(x, 0, 2, 512);
+      ctx.fillStyle = 'rgba(236, 212, 184, 0.08)';
+      ctx.fillRect(x + 2, 0, 1, 512);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2.2, 6.5);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  // Calm solid matte dusty-terracotta runner rug with clean cream side borders only (zero strobe/diamonds)
+  function makeRugTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    const rand = mulberry32(101);
+
+    // Smooth matte dusty terracotta base
+    ctx.fillStyle = '#b9755e';
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Subtle soft shading near side edges for gentle plush depth (purely longitudinal, zero transverse lines)
+    const edgeGrad = ctx.createLinearGradient(0, 0, 512, 0);
+    edgeGrad.addColorStop(0, 'rgba(92, 48, 36, 0.12)');
+    edgeGrad.addColorStop(0.08, 'rgba(0, 0, 0, 0)');
+    edgeGrad.addColorStop(0.5, 'rgba(255, 240, 224, 0.04)');
+    edgeGrad.addColorStop(0.92, 'rgba(0, 0, 0, 0)');
+    edgeGrad.addColorStop(1, 'rgba(92, 48, 36, 0.12)');
+    ctx.fillStyle = edgeGrad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Single thin clean cream border along left and right edges only
+    ctx.fillStyle = '#f2e7d6';
+    ctx.fillRect(20, 0, 14, 512);
+    ctx.fillRect(478, 0, 14, 512);
+
+    // Ultra-subtle matte wool micro-grain (no stripes, no transverse bars)
+    for (let i = 0; i < 420; i++) {
+      ctx.fillStyle = rand() > 0.5 ? 'rgba(255, 244, 232, 0.03)' : 'rgba(78, 38, 28, 0.03)';
+      ctx.fillRect(rand() * 512, rand() * 512, 2, 2);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 6);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  // Bright warm cream plaster wall texture
+  function makeWallpaperTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    const rand = mulberry32(7);
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, '#f9f3e9');
+    grad.addColorStop(1, '#f1e7d8');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 420; i++) {
+      ctx.fillStyle = rand() > 0.5 ? 'rgba(145, 118, 88, 0.022)' : 'rgba(255, 252, 246, 0.045)';
+      ctx.fillRect(rand() * 256, rand() * 256, 4, 4);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(12, 1);
+    return tex;
+  }
+
+  // Warm wooden lower wall wainscoting panels (shaker-style wood paneling)
+  function makeWainscotCanvas() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 256;
+    const ctx = c.getContext('2d');
+    const rand = mulberry32(314);
+
+    // Warm light-oak painted wood base
+    ctx.fillStyle = '#e2cfb6';
+    ctx.fillRect(0, 0, 512, 256);
+
+    // Soft subtle wood grain along vertical stiles & horizontal rails
+    for (let i = 0; i < 360; i++) {
+      ctx.fillStyle = rand() > 0.5 ? 'rgba(130, 96, 62, 0.04)' : 'rgba(255, 246, 232, 0.05)';
+      ctx.fillRect(rand() * 512, rand() * 256, 10 + rand() * 24, 1.5);
+    }
+
+    // Two clean recessed shaker panels per tile
+    [22, 274].forEach(px => {
+      const pw = 216, py = 30, ph = 186;
+      // Recessed center field
+      ctx.fillStyle = '#d9c3a7';
+      ctx.fillRect(px, py, pw, ph);
+      // Soft top & left shadow bevel
+      ctx.fillStyle = 'rgba(116, 84, 52, 0.28)';
+      ctx.fillRect(px, py, pw, 5);
+      ctx.fillRect(px, py, 5, ph);
+      // Soft bottom & right highlight bevel
+      ctx.fillStyle = 'rgba(255, 248, 236, 0.45)';
+      ctx.fillRect(px, py + ph - 4, pw, 4);
+      ctx.fillRect(px + pw - 4, py, 4, ph);
+      // Fine inner frame line
+      ctx.strokeStyle = 'rgba(138, 104, 70, 0.24)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 10, py + 10, pw - 20, ph - 20);
+    });
+
+    // Subtle vertical stile seam between modules
+    ctx.fillStyle = 'rgba(112, 82, 52, 0.16)';
+    ctx.fillRect(0, 0, 3, 256);
+    ctx.fillRect(255, 0, 2, 256);
+    return c;
+  }
+
+  // Sunlit apartment window view (soft blue morning sky, warm sunlit clouds, bright golden horizon)
+  function makeWindowSkyTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 384;
+    const ctx = c.getContext('2d');
+
+    const sky = ctx.createLinearGradient(0, 0, 0, 384);
+    sky.addColorStop(0, '#8cc8ef');
+    sky.addColorStop(0.48, '#c0e3f7');
+    sky.addColorStop(0.82, '#f4ebd4');
+    sky.addColorStop(1, '#fff3d4');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 256, 384);
+
+    // Warm sun glow in upper corner
+    const glow = ctx.createRadialGradient(196, 78, 8, 196, 78, 150);
+    glow.addColorStop(0, 'rgba(255, 252, 236, 0.92)');
+    glow.addColorStop(0.35, 'rgba(255, 244, 214, 0.42)');
+    glow.addColorStop(1, 'rgba(255, 244, 214, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 256, 384);
+
+    // Soft fluffy daylight clouds
+    ctx.fillStyle = 'rgba(255, 253, 248, 0.72)';
+    const drawCloud = (cx, cy, s) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24 * s, 0, Math.PI * 2);
+      ctx.arc(cx + 22 * s, cy - 6 * s, 20 * s, 0, Math.PI * 2);
+      ctx.arc(cx + 42 * s, cy + 2 * s, 18 * s, 0, Math.PI * 2);
+      ctx.arc(cx - 20 * s, cy + 4 * s, 17 * s, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    drawCloud(76, 128, 1.05);
+    drawCloud(164, 196, 0.85);
+    drawCloud(64, 248, 0.7);
+
+    // Soft sunlit greenery silhouette at bottom sill edge
+    ctx.fillStyle = 'rgba(134, 172, 124, 0.38)';
+    for (let bx = -10; bx < 270; bx += 38) {
+      ctx.beginPath();
+      ctx.arc(bx, 378, 28 + (bx % 15), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  // Plush smoky-grey kitten head fur texture for Sayan (soft gradient, subtle painted forehead tabby M, pale muzzle blend)
+  function makeHeadFurTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    const rand = mulberry32(2025);
+
+    // Soft warm smoky-grey base coat matching Sayan's real photos
+    const baseGrad = ctx.createLinearGradient(0, 0, 0, 512);
+    baseGrad.addColorStop(0, '#6e737c');
+    baseGrad.addColorStop(0.32, '#7d828b');
+    baseGrad.addColorStop(0.66, '#898e96');
+    baseGrad.addColorStop(1, '#a8adb4');
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Soft lighter silver-grey glow around face center (u = 0.5 -> x = 256 faces -Z after cranium.rotation.y = Math.PI / 2)
+    const muzzleGlow = ctx.createRadialGradient(256, 326, 12, 256, 322, 118);
+    muzzleGlow.addColorStop(0, 'rgba(202, 206, 212, 0.62)');
+    muzzleGlow.addColorStop(0.55, 'rgba(182, 187, 194, 0.28)');
+    muzzleGlow.addColorStop(1, 'rgba(150, 155, 162, 0)');
+    ctx.fillStyle = muzzleGlow;
+    ctx.fillRect(110, 190, 292, 270);
+
+    // Delicate pale smoky eye-rim highlights
+    [-46, 46].forEach(dx => {
+      const eyeRim = ctx.createRadialGradient(256 + dx, 246, 6, 256 + dx, 246, 36);
+      eyeRim.addColorStop(0, 'rgba(208, 212, 218, 0.34)');
+      eyeRim.addColorStop(1, 'rgba(208, 212, 218, 0)');
+      ctx.fillStyle = eyeRim;
+      ctx.fillRect(160, 190, 192, 120);
+    });
+
+    // Subtle soft-edged painted tabby "M" on forehead (NO protruding 3D bars!)
+    ctx.save();
+    ctx.lineCap = 'round';
+    const drawSoftStripe = (x1, y1, cx, cy, x2, y2, w, alpha) => {
+      ctx.strokeStyle = `rgba(74, 79, 88, ${alpha})`;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cx, cy, x2, y2);
+      ctx.stroke();
+    };
+    // Center & flanking forehead strokes (layered soft + core for natural plush look)
+    [
+      [256, 136, 256, 168, 256, 202],
+      [234, 144, 238, 174, 242, 204],
+      [278, 144, 274, 174, 270, 204],
+      [212, 156, 222, 184, 228, 208],
+      [300, 156, 290, 184, 284, 208]
+    ].forEach(([x1, y1, cx, cy, x2, y2]) => {
+      drawSoftStripe(x1, y1, cx, cy, x2, y2, 14, 0.09);
+      drawSoftStripe(x1, y1, cx, cy, x2, y2, 6, 0.14);
+    });
+
+    // Very faint cheek tabby wisps
+    [-1, 1].forEach(side => {
+      drawSoftStripe(256 + side * 66, 274, 256 + side * 92, 280, 256 + side * 116, 270, 9, 0.13);
+      drawSoftStripe(256 + side * 68, 296, 256 + side * 96, 304, 256 + side * 118, 296, 8, 0.11);
+    });
+    ctx.restore();
+
+    // Fine velvety plush fur strokes
+    for (let i = 0; i < 1600; i++) {
+      ctx.strokeStyle = rand() > 0.48 ? 'rgba(222, 226, 232, 0.11)' : 'rgba(66, 70, 78, 0.11)';
+      ctx.lineWidth = 1.2;
+      const fx = rand() * 512, fy = rand() * 512;
+      ctx.beginPath();
+      ctx.moveTo(fx, fy);
+      ctx.lineTo(fx + (rand() - 0.5) * 4, fy + 6 + rand() * 7);
+      ctx.stroke();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  // Plush smoky-grey body fur texture with gentle painted tabby bands & lighter silver underside
+  function makeBodyFurTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    const rand = mulberry32(2026);
+
+    // Base smoky grey
+    ctx.fillStyle = '#80858e';
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Soft lighter silver-grey belly around u = 0.25 (x = 128) and slightly richer smoky spine around u = 0.75 (x = 384)
+    const bellyGrad = ctx.createLinearGradient(36, 0, 220, 0);
+    bellyGrad.addColorStop(0, 'rgba(186, 190, 198, 0)');
+    bellyGrad.addColorStop(0.5, 'rgba(198, 202, 208, 0.62)');
+    bellyGrad.addColorStop(1, 'rgba(186, 190, 198, 0)');
+    ctx.fillStyle = bellyGrad;
+    ctx.fillRect(36, 0, 184, 512);
+
+    const spineGrad = ctx.createLinearGradient(300, 0, 468, 0);
+    spineGrad.addColorStop(0, 'rgba(72, 76, 84, 0)');
+    spineGrad.addColorStop(0.5, 'rgba(72, 76, 84, 0.34)');
+    spineGrad.addColorStop(1, 'rgba(72, 76, 84, 0)');
+    ctx.fillStyle = spineGrad;
+    ctx.fillRect(300, 0, 168, 512);
+
+    // Gentle low-contrast transverse ghost-tabby bands across back and flanks (pure texture, zero geometry bars)
+    [130, 205, 280, 355].forEach(y => {
+      const bandGrad = ctx.createLinearGradient(0, y - 24, 0, y + 24);
+      bandGrad.addColorStop(0, 'rgba(72, 77, 86, 0)');
+      bandGrad.addColorStop(0.5, 'rgba(72, 77, 86, 0.24)');
+      bandGrad.addColorStop(1, 'rgba(72, 77, 86, 0)');
+      ctx.fillStyle = bandGrad;
+      ctx.fillRect(210, y - 24, 302, 48);
+    });
+
+    // Fine directional plush fur strokes
+    for (let i = 0; i < 1500; i++) {
+      ctx.strokeStyle = rand() > 0.45 ? 'rgba(220, 224, 230, 0.11)' : 'rgba(64, 68, 76, 0.11)';
+      ctx.lineWidth = 1.2;
+      const fx = rand() * 512, fy = rand() * 512;
+      ctx.beginPath();
+      ctx.moveTo(fx, fy);
+      ctx.lineTo(fx + (rand() - 0.5) * 4, fy + 6 + rand() * 8);
+      ctx.stroke();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  // Realistic kraft cardboard box texture with shipping sticker and cat claw scratches
+  function makeCardboardTexture(withLabel = true) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    const rand = mulberry32(withLabel ? 33 : 44);
+    ctx.fillStyle = '#b98b5c';
+    ctx.fillRect(0, 0, 256, 256);
+    // Corrugation lines
+    for (let y = 0; y < 256; y += 6) {
+      ctx.fillStyle = y % 12 === 0 ? 'rgba(92, 60, 30, 0.05)' : 'rgba(240, 214, 180, 0.045)';
+      ctx.fillRect(0, y, 256, 2);
+    }
+    // Fiber flecks
+    for (let i = 0; i < 400; i++) {
+      ctx.fillStyle = rand() > 0.5 ? 'rgba(84,54,28,0.08)' : 'rgba(235,208,172,0.06)';
+      ctx.fillRect(rand() * 256, rand() * 256, 3 + rand() * 5, 1.5);
+    }
+    // Packing tape band down center
+    ctx.fillStyle = 'rgba(226, 198, 148, 0.78)';
+    ctx.fillRect(108, 0, 40, 256);
+    ctx.strokeStyle = 'rgba(130, 96, 56, 0.25)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(108, 0, 40, 256);
+
+    if (withLabel) {
+      // Shipping sticker
+      ctx.fillStyle = '#faf3e6';
+      ctx.fillRect(24, 34, 72, 56);
+      ctx.strokeStyle = '#9c7852';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(24, 34, 72, 56);
+      ctx.fillStyle = '#3a2d22';
+      for (let bx = 32; bx < 88; bx += 5) {
+        ctx.fillRect(bx, 64, (bx % 3 === 0) ? 3 : 1.5, 18);
+      }
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.fillStyle = '#a83c32';
+      ctx.fillText('КОТОПОЧТА', 28, 52);
+
+      // Red fragile stamp circle
+      ctx.strokeStyle = 'rgba(176, 54, 48, 0.72)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(204, 58, 26, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(176, 54, 48, 0.78)';
+      ctx.font = '900 10px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('МЯУ!', 204, 62);
+      ctx.textAlign = 'left';
+    }
+
+    // Claw scratch marks (3 crisp parallel diagonal gouges)
+    ctx.save();
+    ctx.translate(150, 145);
+    ctx.rotate(-0.35);
+    for (let s = 0; s < 3; s++) {
+      ctx.strokeStyle = 'rgba(66, 40, 18, 0.55)';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, s * 16);
+      ctx.lineTo(68, s * 16 + 4);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(232, 200, 160, 0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(2, s * 16 + 3);
+      ctx.lineTo(66, s * 16 + 7);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  // Yarn ball texture
+  function makeYarnTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#cf6f4e';
+    ctx.fillRect(0, 0, 256, 256);
+    const colors = ['#e2946d', '#b85a3d', '#f0c48e', '#a94f36'];
+    for (let i = 0; i < 48; i++) {
+      ctx.strokeStyle = colors[i % colors.length];
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      const y = (i / 48) * 256;
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(85, y + (i % 2 === 0 ? 32 : -32), 170, y + (i % 2 === 0 ? -32 : 32), 256, y);
+      ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  const woodTex = makeWoodTexture();
+  const rugTex = makeRugTexture();
+  const wallTex = makeWallpaperTexture();
+  const wainscotCanvas = makeWainscotCanvas();
+  const wainscotTexL = new THREE.CanvasTexture(wainscotCanvas);
+  wainscotTexL.colorSpace = THREE.SRGBColorSpace;
+  wainscotTexL.wrapS = wainscotTexL.wrapT = THREE.RepeatWrapping;
+  wainscotTexL.repeat.set(ROOM_LEN / 3.2, 1);
+  wainscotTexL.anisotropy = 4;
+  const wainscotTexR = new THREE.CanvasTexture(wainscotCanvas);
+  wainscotTexR.colorSpace = THREE.SRGBColorSpace;
+  wainscotTexR.wrapS = wainscotTexR.wrapT = THREE.RepeatWrapping;
+  wainscotTexR.repeat.set(ROOM_LEN / 3.2, 1);
+  wainscotTexR.anisotropy = 4;
+  const windowSkyTex = makeWindowSkyTexture();
+  const headFurTex = makeHeadFurTexture();
+  const bodyFurTex = makeBodyFurTexture();
+  const boxTexA = makeCardboardTexture(true);
+  const boxTexB = makeCardboardTexture(false);
+  const yarnTex = makeYarnTexture();
+
+  // Floor
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(ROOM_W, ROOM_LEN),
+    new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.88, metalness: 0.0 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.z = -54;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  // Calm matte dusty-terracotta runner rug in center lane (no geometric diamonds, no edge flicker)
+  const rug = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.24, ROOM_LEN),
+    new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.96, metalness: 0.0 })
+  );
+  rug.rotation.x = -Math.PI / 2;
+  rug.position.set(0, 0.015, -54);
+  rug.receiveShadow = true;
+  scene.add(rug);
+
+  // Subtle cream dashed lane guides
+  const laneGuideMat = new THREE.MeshBasicMaterial({ color: 0xf9f1e2, transparent: true, opacity: 0.2 });
+  const laneDashes = [];
+  for (let i = 0; i < 18; i++) {
+    const z = 6 - i * 5.2;
+    [-1.28, 1.28].forEach(x => {
+      const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.055, 1.35), laneGuideMat);
+      dash.rotation.x = -Math.PI / 2;
+      dash.position.set(x, 0.018, z);
+      scene.add(dash);
+      laneDashes.push(dash);
+    });
+  }
+
+  // Warm sunlit walls with lower wooden wainscoting panels, chair rail, baseboard & crown molding
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.94, metalness: 0.0 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xfaf4ea, roughness: 0.78 });
+  const railWoodMat = new THREE.MeshStandardMaterial({ color: 0xd2b794, roughness: 0.8 });
+  const wainscotMatL = new THREE.MeshStandardMaterial({ map: wainscotTexL, roughness: 0.84, metalness: 0.0 });
+  const wainscotMatR = new THREE.MeshStandardMaterial({ map: wainscotTexR, roughness: 0.84, metalness: 0.0 });
+  [-1, 1].forEach(side => {
+    const x = side * (ROOM_W / 2 + 0.25);
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.5, ROOM_H, ROOM_LEN), wallMat);
+    wall.position.set(x, ROOM_H / 2, -54);
+    wall.receiveShadow = true;
+    scene.add(wall);
+
+    const wainscot = new THREE.Mesh(
+      new THREE.BoxGeometry(0.54, 1.26, ROOM_LEN),
+      side < 0 ? wainscotMatL : wainscotMatR
+    );
+    wainscot.position.set(x, 0.63, -54);
+    wainscot.receiveShadow = true;
+    scene.add(wainscot);
+
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.09, ROOM_LEN), railWoodMat);
+    rail.position.set(x, 1.28, -54);
+    scene.add(rail);
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.26, ROOM_LEN), trimMat);
+    base.position.set(x, 0.13, -54);
+    scene.add(base);
+
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.2, ROOM_LEN), trimMat);
+    crown.position.set(x, ROOM_H - 0.1, -54);
+    scene.add(crown);
+  });
+
+  // Bright warm ceiling + airy linen drum lamps
+  const ceiling = new THREE.Mesh(
+    new THREE.PlaneGeometry(ROOM_W + 1, ROOM_LEN),
+    new THREE.MeshStandardMaterial({ color: 0xfbf5ec, emissive: 0xfff8ec, emissiveIntensity: 0.28, roughness: 0.95 })
+  );
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.set(0, ROOM_H, -54);
+  scene.add(ceiling);
+
+  const lamps = [];
+  for (let i = 0; i < 9; i++) {
+    const lamp = new THREE.Group();
+    const stem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.05, 0.36, 10),
+      new THREE.MeshStandardMaterial({ color: 0x8a6d4f, roughness: 0.48, metalness: 0.35 })
+    );
+    stem.position.y = 0.22;
+    lamp.add(stem);
+    const shade = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.58, 0.74, 0.34, 20),
+      new THREE.MeshStandardMaterial({ color: 0xf7ecda, roughness: 0.9 })
+    );
+    lamp.add(shade);
+    const bulb = new THREE.Mesh(
+      new THREE.CircleGeometry(0.52, 20),
+      new THREE.MeshBasicMaterial({ color: 0xfff7dd })
+    );
+    bulb.rotation.x = Math.PI / 2;
+    bulb.position.y = -0.16;
+    lamp.add(bulb);
+    lamp.position.set(0, ROOM_H - 0.38, 4 - i * 12);
+    scene.add(lamp);
+    lamps.push(lamp);
+  }
+
+  // Sunlit apartment window builder (blue-warm sky, mullions, sill succulent, translucent white curtains)
+  const winFrameMat = new THREE.MeshStandardMaterial({ color: 0xfaf5ec, roughness: 0.72 });
+  const winGlassMat = new THREE.MeshBasicMaterial({ map: windowSkyTex });
+  const curtainMat = new THREE.MeshStandardMaterial({
+    color: 0xfffdf8,
+    roughness: 0.92,
+    transparent: true,
+    opacity: 0.62,
+    side: THREE.DoubleSide
+  });
+  const rodMat = new THREE.MeshStandardMaterial({ color: 0x8a6542, roughness: 0.55, metalness: 0.25 });
+
+  function buildApartmentWindow(side) {
+    const wg = new THREE.Group();
+    const inward = -side; // points from wall toward room center
+
+    // Glowing sunlit daylight sky pane
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(2.76, 3.08), winGlassMat);
+    glass.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+    glass.position.set(inward * 0.04, 0, 0);
+    wg.add(glass);
+
+    // Crisp outer wooden casing
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 3.04), winFrameMat);
+    topBar.position.set(inward * 0.06, 1.56, 0);
+    wg.add(topBar);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 3.24), winFrameMat);
+    sill.position.set(inward * 0.14, -1.56, 0);
+    wg.add(sill);
+    [-1.42, 1.42].forEach(sz => {
+      const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.22, 0.14), winFrameMat);
+      jamb.position.set(inward * 0.06, 0, sz);
+      wg.add(jamb);
+    });
+
+    // Inner window cross mullions
+    const mullV = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.06, 0.075), winFrameMat);
+    mullV.position.set(inward * 0.07, 0, 0);
+    wg.add(mullV);
+    const mullH = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.075, 2.78), winFrameMat);
+    mullH.position.set(inward * 0.07, 0.56, 0);
+    wg.add(mullH);
+
+    // Wooden curtain rod & finial tips
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 3.76, 10), rodMat);
+    rod.rotation.x = Math.PI / 2;
+    rod.position.set(inward * 0.24, 1.82, 0);
+    wg.add(rod);
+    [-1.9, 1.9].forEach(fz => {
+      const finial = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 8), rodMat);
+      finial.position.set(inward * 0.24, 1.82, fz);
+      wg.add(finial);
+    });
+
+    // Softly pleated translucent white curtains draping on both sides
+    [-1, 1].forEach(cSide => {
+      for (let f = 0; f < 3; f++) {
+        const pleat = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.14, 3.72, 10, 1, true, 0, Math.PI),
+          curtainMat
+        );
+        pleat.rotation.y = side < 0 ? 0 : Math.PI;
+        pleat.position.set(inward * (0.22 + (f % 2) * 0.04), -0.06, cSide * (1.28 + f * 0.2));
+        wg.add(pleat);
+      }
+    });
+
+    // Tiny cozy ceramic pot with succulent on the sunny windowsill
+    const miniPot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.1, 0.075, 0.14, 10),
+      new THREE.MeshStandardMaterial({ color: 0xe6d6c0, roughness: 0.72 })
+    );
+    miniPot.position.set(inward * 0.17, -1.43, 0.45);
+    wg.add(miniPot);
+    const succ = new THREE.Mesh(
+      new THREE.SphereGeometry(0.1, 10, 8),
+      new THREE.MeshStandardMaterial({ color: 0x628e64, roughness: 0.85 })
+    );
+    succ.scale.set(1.0, 0.78, 1.0);
+    succ.position.set(inward * 0.17, -1.32, 0.45);
+    wg.add(succ);
+
+    return wg;
+  }
+
+  // Scrolling cozy apartment props (sunlit windows, framed Sayan photos, well-proportioned Scandi furniture)
+  const texLoader = new THREE.TextureLoader();
+  const posterFiles = ['assets/photo_birch.jpg', 'assets/photo_roof.jpg', 'assets/photo_sofa.jpg', 'assets/photo_window.jpg'];
+  const roomProps = [];
+
+  for (let i = 0; i < 10; i++) {
+    const winSide = i % 2 === 0 ? -1 : 1;
+    const artSide = -winSide;
+    const z = -4 - i * 9.5;
+
+    // Bright sunlit apartment window with translucent curtains
+    const win = buildApartmentWindow(winSide);
+    win.position.set(winSide * (ROOM_W / 2 - 0.02), 3.28, z);
+    scene.add(win);
+    roomProps.push(win);
+
+    // Framed real photo of Sayan with ivory passe-partout on opposite wall
+    const frame = new THREE.Group();
+    const border = new THREE.Mesh(
+      new THREE.BoxGeometry(0.11, 2.24, 1.84),
+      new THREE.MeshStandardMaterial({ color: 0x7a5332, roughness: 0.65 })
+    );
+    frame.add(border);
+    const matBoard = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.66, 2.06),
+      new THREE.MeshStandardMaterial({ color: 0xf8f2e8, roughness: 0.95 })
+    );
+    matBoard.rotation.y = artSide < 0 ? Math.PI / 2 : -Math.PI / 2;
+    matBoard.position.x = artSide < 0 ? 0.06 : -0.06;
+    frame.add(matBoard);
+
+    const tex = texLoader.load(posterFiles[i % posterFiles.length]);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const art = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.38, 1.76),
+      new THREE.MeshBasicMaterial({ map: tex })
+    );
+    art.rotation.y = artSide < 0 ? Math.PI / 2 : -Math.PI / 2;
+    art.position.x = artSide < 0 ? 0.066 : -0.066;
+    frame.add(art);
+    frame.position.set(artSide * (ROOM_W / 2 - 0.05), 3.65, z - 0.4);
+    scene.add(frame);
+    roomProps.push(frame);
+
+    // Well-proportioned cozy apartment furniture along the art wall (never blocking windows or lanes)
+    const prop = new THREE.Group();
+    const kind = i % 4;
+    if (kind === 0) {
+      // Sculpted glazed ceramic planter pot with layered lush indoor plant
+      const potColors = [0xe8dcc9, 0xba6a4e, 0x7e9682];
+      const potColor = potColors[i % potColors.length];
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.38, 0.28, 0.62, 18),
+        new THREE.MeshStandardMaterial({ color: potColor, roughness: 0.68 })
+      );
+      pot.position.y = 0.31;
+      pot.castShadow = true;
+      prop.add(pot);
+      const rim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.38, 0.042, 8, 20),
+        new THREE.MeshStandardMaterial({ color: potColor, roughness: 0.62 })
+      );
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 0.61;
+      prop.add(rim);
+      const soil = new THREE.Mesh(
+        new THREE.CircleGeometry(0.35, 14),
+        new THREE.MeshStandardMaterial({ color: 0x4f3b2c, roughness: 0.96 })
+      );
+      soil.rotation.x = -Math.PI / 2;
+      soil.position.y = 0.6;
+      prop.add(soil);
+
+      const stemMat = new THREE.MeshStandardMaterial({ color: 0x566c49, roughness: 0.88 });
+      const leafPalette = [0x4c7c50, 0x5f9160, 0x3d6b43, 0x6c9c69];
+      for (let b = 0; b < 7; b++) {
+        const ang = (b / 7) * Math.PI * 2 + 0.35;
+        const tall = 0.56 + (b % 3) * 0.24;
+        const spread = 0.16 + (b % 2) * 0.14;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, tall, 6), stemMat);
+        stem.position.set(Math.cos(ang) * spread * 0.45, 0.58 + tall * 0.45, Math.sin(ang) * spread * 0.45);
+        stem.rotation.z = -Math.cos(ang) * 0.28;
+        stem.rotation.x = Math.sin(ang) * 0.28;
+        prop.add(stem);
+
+        const leaf = new THREE.Mesh(
+          new THREE.SphereGeometry(0.22 + (b % 2) * 0.04, 12, 10),
+          new THREE.MeshStandardMaterial({ color: leafPalette[b % leafPalette.length], roughness: 0.82 })
+        );
+        leaf.scale.set(1.25, 0.34, 0.88);
+        leaf.position.set(Math.cos(ang) * spread, 0.64 + tall * 0.88, Math.sin(ang) * spread);
+        leaf.rotation.y = -ang;
+        leaf.rotation.z = -0.26;
+        prop.add(leaf);
+      }
+    } else if (kind === 1) {
+      // Refined Scandinavian oak bookshelf with tapered legs, colorful books & ceramic vase
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x9b7148, roughness: 0.78 });
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x825b36, roughness: 0.78 });
+      [[-0.24, -0.68], [0.24, -0.68], [-0.24, 0.68], [0.24, 0.68]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.028, 0.26, 8), legMat);
+        leg.position.set(lx, 0.13, lz);
+        prop.add(leg);
+      });
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.98, 1.56), woodMat);
+      back.position.set(artSide < 0 ? -0.32 : 0.32, 1.24, 0);
+      prop.add(back);
+      [-0.76, 0.76].forEach(sz => {
+        const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.98, 0.075), woodMat);
+        cheek.position.set(0, 1.24, sz);
+        cheek.castShadow = true;
+        prop.add(cheek);
+      });
+      [0.26, 0.9, 1.54, 2.22].forEach(sy => {
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.065, 1.56), woodMat);
+        shelf.position.set(0, sy, 0);
+        prop.add(shelf);
+      });
+      const bookCols = [0x517292, 0xb55d52, 0xcf9f52, 0x548367, 0x7d658a, 0xd8a888];
+      [0.5, 1.14].forEach((by, row) => {
+        for (let b = 0; b < 6; b++) {
+          const bh = 0.34 + ((b + row) % 3) * 0.07;
+          const book = new THREE.Mesh(
+            new THREE.BoxGeometry(0.42, bh, 0.14),
+            new THREE.MeshStandardMaterial({ color: bookCols[(b + row * 2) % bookCols.length], roughness: 0.86 })
+          );
+          book.position.set(artSide < 0 ? 0.03 : -0.03, by + (bh - 0.34) * 0.5, -0.54 + b * 0.2);
+          book.rotation.x = b === 5 ? 0.16 : 0;
+          prop.add(book);
+        }
+      });
+      // Glazed stoneware vase & mini plant on top shelf
+      const vase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09, 0.135, 0.32, 14),
+        new THREE.MeshStandardMaterial({ color: 0xefe5d4, roughness: 0.52 })
+      );
+      vase.position.set(0, 1.73, 0.24);
+      prop.add(vase);
+      const topPot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.085, 0.16, 12),
+        new THREE.MeshStandardMaterial({ color: 0xc16c4f, roughness: 0.75 })
+      );
+      topPot.position.set(0, 2.33, -0.32);
+      prop.add(topPot);
+      const topLeaf = new THREE.Mesh(
+        new THREE.SphereGeometry(0.14, 10, 8),
+        new THREE.MeshStandardMaterial({ color: 0x5c8c5c, roughness: 0.84 })
+      );
+      topLeaf.scale.set(1.1, 0.72, 1.1);
+      topLeaf.position.set(0, 2.47, -0.32);
+      prop.add(topLeaf);
+    } else if (kind === 2) {
+      // Mid-century upholstered armchair with splayed oak legs, soft curved arms & cream pillow
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x7d5634, roughness: 0.76 });
+      [[-0.36, -0.52], [0.36, -0.52], [-0.36, 0.52], [0.36, 0.52]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.032, 0.34, 8), legMat);
+        leg.position.set(lx, 0.17, lz);
+        leg.rotation.z = lx < 0 ? 0.1 : -0.1;
+        leg.rotation.x = lz < 0 ? -0.08 : 0.08;
+        prop.add(leg);
+      });
+      const isWarmOchre = i % 8 >= 4;
+      const fabMat = new THREE.MeshStandardMaterial({ color: isWarmOchre ? 0xc79248 : 0x568780, roughness: 0.94 });
+      const fabDark = new THREE.MeshStandardMaterial({ color: isWarmOchre ? 0xb07c38 : 0x45716b, roughness: 0.94 });
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.3, 1.32), fabMat);
+      seat.position.y = 0.46;
+      seat.castShadow = true;
+      prop.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.82, 1.32), fabDark);
+      back.position.set(artSide < 0 ? -0.36 : 0.36, 0.92, 0);
+      back.rotation.z = artSide < 0 ? 0.12 : -0.12;
+      back.castShadow = true;
+      prop.add(back);
+      [-0.62, 0.62].forEach(az => {
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.68, 6, 10), fabDark);
+        arm.rotation.z = Math.PI / 2;
+        arm.position.set(0, 0.7, az);
+        prop.add(arm);
+      });
+      const pillow = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 12, 10),
+        new THREE.MeshStandardMaterial({ color: 0xf2e4cc, roughness: 0.95 })
+      );
+      pillow.scale.set(0.52, 0.95, 1.15);
+      pillow.position.set(artSide < 0 ? -0.1 : 0.1, 0.8, 0.12);
+      pillow.rotation.z = artSide < 0 ? 0.35 : -0.35;
+      prop.add(pillow);
+    } else {
+      // Cozy oak console table with glowing fabric lamp & plush cat bed underneath
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x9c7249, roughness: 0.78 });
+      const top = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.08, 1.48), woodMat);
+      top.position.y = 0.88;
+      top.castShadow = true;
+      prop.add(top);
+      [[-0.28, -0.62], [0.28, -0.62], [-0.28, 0.62], [0.28, 0.62]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.026, 0.88, 8), woodMat);
+        leg.position.set(lx, 0.44, lz);
+        prop.add(leg);
+      });
+      // Ceramic table lamp
+      const lampBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.13, 0.24, 14),
+        new THREE.MeshStandardMaterial({ color: 0xd9c7ad, roughness: 0.55 })
+      );
+      lampBase.position.set(0, 1.04, -0.25);
+      prop.add(lampBase);
+      const lampShade = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.24, 0.28, 16),
+        new THREE.MeshStandardMaterial({ color: 0xfff5e2, emissive: 0xffe4b0, emissiveIntensity: 0.35, roughness: 0.9 })
+      );
+      lampShade.position.set(0, 1.32, -0.25);
+      prop.add(lampShade);
+      // Small ceramic plant beside lamp
+      const cup = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09, 0.075, 0.14, 12),
+        new THREE.MeshStandardMaterial({ color: 0x6f8c7a, roughness: 0.65 })
+      );
+      cup.position.set(0.04, 0.99, 0.36);
+      prop.add(cup);
+      const sprig = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 10, 8),
+        new THREE.MeshStandardMaterial({ color: 0x528255, roughness: 0.85 })
+      );
+      sprig.position.set(0.04, 1.12, 0.36);
+      prop.add(sprig);
+      // Cozy round cat cushion tucked under table
+      const bedRim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.32, 0.09, 10, 20),
+        new THREE.MeshStandardMaterial({ color: 0xd9c2a6, roughness: 0.95 })
+      );
+      bedRim.rotation.x = Math.PI / 2;
+      bedRim.position.set(0, 0.1, 0.04);
+      prop.add(bedRim);
+      const bedPad = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.3, 0.3, 0.1, 16),
+        new THREE.MeshStandardMaterial({ color: 0xf0e4d2, roughness: 0.96 })
+      );
+      bedPad.position.set(0, 0.05, 0.04);
+      prop.add(bedPad);
+    }
+    prop.position.set(artSide * (ROOM_W / 2 - 0.88), 0, z + 0.15);
+    scene.add(prop);
+    roomProps.push(prop);
+  }
+
+  // Cute Plush 3D Sayan Kitten (smoky-grey indie-plush style: sleek head, painted soft tabby fur, recessed amber eyes, curved TubeGeometry tail)
+  function buildSayan3D(scale = 1) {
+    const cat = new THREE.Group();
+    const furHead = new THREE.MeshStandardMaterial({ map: headFurTex, color: 0xffffff, roughness: 0.92, metalness: 0.0 });
+    const furBody = new THREE.MeshStandardMaterial({ map: bodyFurTex, color: 0xffffff, roughness: 0.92, metalness: 0.0 });
+    const furSolid = new THREE.MeshStandardMaterial({ color: 0x80858e, roughness: 0.92, metalness: 0.0 });
+    const furSoftLight = new THREE.MeshStandardMaterial({ color: 0xb7bcc2, roughness: 0.94, metalness: 0.0 });
+    const furTailTip = new THREE.MeshStandardMaterial({ color: 0x6d727b, roughness: 0.92, metalness: 0.0 });
+    const pinkNoseMat = new THREE.MeshStandardMaterial({ color: 0xe39ca8, roughness: 0.52, metalness: 0.0 });
+    const pinkEarMat = new THREE.MeshStandardMaterial({ color: 0xe6b7c0, roughness: 0.86, metalness: 0.0 });
+    const eyeIrisMat = new THREE.MeshStandardMaterial({
+      color: 0xd89c42,
+      emissive: 0x382208,
+      emissiveIntensity: 0.16,
+      roughness: 0.16,
+      metalness: 0.04
+    });
+    const eyeRimMat = new THREE.MeshBasicMaterial({ color: 0x2b2625 });
+    const pupilMat = new THREE.MeshBasicMaterial({ color: 0x151313 });
+    const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const lidMat = new THREE.MeshStandardMaterial({ color: 0x7b8088, roughness: 0.92 });
+
+    const bodyPivot = new THREE.Group();
+    cat.add(bodyPivot);
+
+    // Slender, graceful kitten torso (soft tabby pattern painted directly on bodyFurTex, zero protruding bars)
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.265, 0.62, 12, 20), furBody);
+    torso.rotation.x = Math.PI / 2;
+    torso.scale.set(0.98, 1.0, 0.94);
+    torso.position.set(0, 0.5, 0.04);
+    torso.castShadow = true;
+    bodyPivot.add(torso);
+
+    // Subtle soft light-grey chest ruff smoothly blended into torso
+    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.23, 16, 12), furSoftLight);
+    chest.scale.set(0.88, 0.9, 0.78);
+    chest.position.set(0, 0.5, -0.37);
+    bodyPivot.add(chest);
+
+    // Smooth slender neck connecting body and head seamlessly
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.195, 0.24, 14), furSolid);
+    neck.position.set(0, 0.67, -0.43);
+    neck.rotation.x = 0.34;
+    bodyPivot.add(neck);
+
+    // Head group (neat, smooth, slightly elongated kitten silhouette, NO big side cheeks or forehead sticks)
+    const head = new THREE.Group();
+    head.position.set(0, 0.85, -0.52);
+    bodyPivot.add(head);
+
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.34, 26, 22), furHead);
+    // Rotate so u = 0.5 (painted soft forehead M and pale muzzle gradient) faces straight forward (-Z)
+    cranium.rotation.y = Math.PI / 2;
+    // Local X -> world Z (gentle elongation), local Z -> world X (neat proportion)
+    cranium.scale.set(1.05, 0.93, 1.02);
+    cranium.castShadow = true;
+    head.add(cranium);
+
+    // Neat light-grey tapered kitty muzzle & soft whisker pads (compact and gentle)
+    const snoutBridge = new THREE.Mesh(new THREE.SphereGeometry(0.112, 14, 12), furSoftLight);
+    snoutBridge.scale.set(1.12, 0.78, 0.88);
+    snoutBridge.position.set(0, -0.072, -0.292);
+    head.add(snoutBridge);
+
+    [-0.056, 0.056].forEach(x => {
+      const pad = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), furSoftLight);
+      pad.scale.set(1.06, 0.82, 0.74);
+      pad.position.set(x, -0.102, -0.336);
+      head.add(pad);
+    });
+
+    const chin = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), furSoftLight);
+    chin.scale.set(1.0, 0.72, 0.76);
+    chin.position.set(0, -0.146, -0.324);
+    head.add(chin);
+
+    // Tiny sculpted soft pink triangular nose
+    const noseShape = new THREE.Shape();
+    noseShape.moveTo(0, -0.022);
+    noseShape.quadraticCurveTo(0.032, 0.0, 0.028, 0.019);
+    noseShape.quadraticCurveTo(0, 0.026, -0.028, 0.019);
+    noseShape.quadraticCurveTo(-0.032, 0.0, 0, -0.022);
+    const noseGeo = new THREE.ExtrudeGeometry(noseShape, {
+      depth: 0.012,
+      bevelEnabled: true,
+      bevelThickness: 0.007,
+      bevelSize: 0.005,
+      bevelSegments: 3
+    });
+    noseGeo.center();
+    const nose = new THREE.Mesh(noseGeo, pinkNoseMat);
+    nose.position.set(0, -0.064, -0.388);
+    head.add(nose);
+
+    // Expressive calm warm amber-honey eyes with soulful dark kitten pupils & dual catchlights, seated smoothly into face
+    const eyelids = [];
+    [-0.132, 0.132].forEach(x => {
+      const eyeGroup = new THREE.Group();
+      eyeGroup.position.set(x, 0.032, -0.296);
+      eyeGroup.rotation.y = x < 0 ? 0.34 : -0.34;
+      eyeGroup.rotation.x = -0.04;
+      head.add(eyeGroup);
+
+      // Subtle dark eyeliner rim seated smoothly inside the face
+      const rim = new THREE.Mesh(new THREE.SphereGeometry(0.091, 16, 14), eyeRimMat);
+      rim.scale.set(0.98, 1.04, 0.32);
+      rim.position.set(0, 0, 0.006);
+      eyeGroup.add(rim);
+
+      // Warm honey-amber iris ring
+      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.086, 16, 14), eyeIrisMat);
+      iris.scale.set(0.96, 1.02, 0.38);
+      eyeGroup.add(iris);
+
+      // Large soulful round kitten pupil (matching Sayan's real photos)
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), pupilMat);
+      pupil.scale.set(0.86, 0.94, 0.34);
+      pupil.position.set(0, 0, -0.015);
+      eyeGroup.add(pupil);
+
+      // Crisp main white highlight + soft secondary glint
+      const shineMain = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), shineMat);
+      shineMain.position.set(0.022, 0.026, -0.036);
+      eyeGroup.add(shineMain);
+
+      const shineSub = new THREE.Mesh(new THREE.SphereGeometry(0.01, 8, 8), shineMat);
+      shineSub.position.set(-0.02, -0.018, -0.034);
+      eyeGroup.add(shineSub);
+
+      // Blinking plush eyelid dome
+      const lid = new THREE.Mesh(
+        new THREE.SphereGeometry(0.094, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
+        lidMat
+      );
+      lid.scale.set(1.0, 1.06, 0.42);
+      lid.rotation.x = -0.25;
+      lid.visible = false;
+      eyeGroup.add(lid);
+      eyelids.push({ eyeGroup, lid });
+    });
+
+    // Delicate thin whiskers (3 fine strands per side)
+    const whiskerMat = new THREE.MeshBasicMaterial({ color: 0xf4f1ec, transparent: true, opacity: 0.78 });
+    [-1, 1].forEach(side => {
+      [
+        { y: -0.086, rz: 0.14, len: 0.23 },
+        { y: -0.108, rz: 0.02, len: 0.25 },
+        { y: -0.128, rz: -0.1, len: 0.21 }
+      ].forEach(cfg => {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.0024, 0.005, cfg.len, 5), whiskerMat);
+        w.rotation.z = Math.PI / 2 + side * cfg.rz;
+        w.rotation.y = side * 0.28;
+        w.position.set(side * 0.2, cfg.y, -0.35);
+        head.add(w);
+      });
+    });
+
+    // Soft triangular kitten ears tucked smoothly into the head with delicate pale-pink inner ear
+    const earPivots = [];
+    [-0.18, 0.18].forEach((x, idx) => {
+      const ep = new THREE.Group();
+      ep.position.set(x, 0.215, -0.015);
+      const baseRotZ = x < 0 ? 0.2 : -0.2;
+      ep.rotation.z = baseRotZ;
+
+      const outer = new THREE.Mesh(new THREE.ConeGeometry(0.132, 0.3, 12), furSolid);
+      outer.scale.set(1.0, 1.0, 0.54);
+      outer.position.set(0, 0.135, 0);
+      outer.rotation.x = -0.06;
+      outer.castShadow = true;
+      ep.add(outer);
+
+      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.076, 0.195, 10), pinkEarMat);
+      inner.scale.set(1.0, 1.0, 0.4);
+      inner.position.set(0, 0.115, -0.036);
+      inner.rotation.x = -0.06;
+      ep.add(inner);
+
+      head.add(ep);
+      earPivots.push({ pivot: ep, baseRotZ, side: idx === 0 ? -1 : 1 });
+    });
+
+    // Neat slender legs & compact plush paws with tiny pink paw pads
+    const legs = [];
+    [[-0.16, 0.34, -0.29], [0.16, 0.34, -0.29], [-0.165, 0.34, 0.31], [0.165, 0.34, 0.31]].forEach(([x, y, z]) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(x, y, z);
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.22, 8, 12), furSolid);
+      leg.position.y = -0.13;
+      leg.castShadow = true;
+      pivot.add(leg);
+      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.086, 12, 10), furSoftLight);
+      paw.scale.set(1.0, 0.62, 1.24);
+      paw.position.set(0, -0.285, -0.025);
+      pivot.add(paw);
+      const bean = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), pinkEarMat);
+      bean.scale.set(1.15, 0.32, 0.95);
+      bean.position.set(0, -0.325, -0.02);
+      pivot.add(bean);
+      bodyPivot.add(pivot);
+      legs.push(pivot);
+    });
+
+    // Smooth curved kitten tail (CatmullRomCurve3 + TubeGeometry with gentle taper & rounded tip)
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(0, 0.56, 0.46);
+    const tailCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.0, 0.0),
+      new THREE.Vector3(0, 0.13, 0.16),
+      new THREE.Vector3(0, 0.36, 0.26),
+      new THREE.Vector3(0, 0.58, 0.23),
+      new THREE.Vector3(0, 0.72, 0.13)
+    ]);
+    const tailSegs = 22;
+    const radialSegs = 10;
+    const tailGeo = new THREE.TubeGeometry(tailCurve, tailSegs, 0.056, radialSegs, false);
+    const tPos = tailGeo.attributes.position;
+    const ringVerts = radialSegs + 1;
+    for (let s = 0; s <= tailSegs; s++) {
+      const frac = s / tailSegs;
+      const center = tailCurve.getPointAt(frac);
+      const taper = 1.0 - frac * 0.26;
+      for (let r = 0; r < ringVerts; r++) {
+        const idx = s * ringVerts + r;
+        tPos.setXYZ(
+          idx,
+          center.x + (tPos.getX(idx) - center.x) * taper,
+          center.y + (tPos.getY(idx) - center.y) * taper,
+          center.z + (tPos.getZ(idx) - center.z) * taper
+        );
+      }
+    }
+    tailGeo.computeVertexNormals();
+    const tailMesh = new THREE.Mesh(tailGeo, furTailTip);
+    tailMesh.castShadow = true;
+    tailPivot.add(tailMesh);
+    const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), furSoftLight);
+    tailTip.position.set(0, 0.72, 0.13);
+    tailPivot.add(tailTip);
+    bodyPivot.add(tailPivot);
+
+    // Contact shadow grounding Sayan
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.62, 22),
+      new THREE.MeshBasicMaterial({ color: 0x382414, transparent: true, opacity: 0.24 })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.03;
+    cat.add(shadow);
+
+    // Soft warm amber turbo aura
+    const aura = new THREE.Mesh(
+      new THREE.TorusGeometry(0.84, 0.06, 8, 28),
+      new THREE.MeshBasicMaterial({ color: 0xf2b544, transparent: true, opacity: 0 })
+    );
+    aura.rotation.x = Math.PI / 2;
+    aura.position.y = 0.22;
+    cat.add(aura);
+
+    cat.scale.setScalar(scale);
+    cat.userData = {
+      bodyPivot,
+      head,
+      legs,
+      tailPivot,
+      shadow,
+      aura,
+      eyelids,
+      earPivots,
+      blinkTimer: 1.8 + Math.random() * 2.2,
+      blinkProgress: 0
+    };
+    return cat;
+  }
+
+  const sayan = buildSayan3D(1);
+  scene.add(sayan);
+
+  // Mini-Sayan squad
+  const miniCats = [];
+  function syncPackVisuals() {
+    const want = Math.min(MAX_PACK - 1, Math.max(0, packCount - 1));
+    while (miniCats.length < want) {
+      const m = buildSayan3D(0.55);
+      scene.add(m);
+      miniCats.push(m);
+    }
+    while (miniCats.length > want) {
+      scene.remove(miniCats.pop());
+    }
+  }
+
+  // Drifting warm sunlit dust motes
+  const motes = new THREE.Group();
+  const moteMat = new THREE.MeshBasicMaterial({ color: 0xfff6dc, transparent: true, opacity: 0.36 });
+  for (let i = 0; i < 34; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.02 + Math.random() * 0.018, 6, 6), moteMat);
+    m.position.set((Math.random() - 0.5) * (ROOM_W - 1.2), 0.7 + Math.random() * 5.0, 6 - Math.random() * 58);
+    m.userData = { speed: 0.4 + Math.random() * 0.8, phase: Math.random() * Math.PI * 2 };
+    motes.add(m);
+  }
+  scene.add(motes);
+
+  // Soft diagonal window sunbeams on the floor
+  const sunPatches = [];
+  const sunPatchMat = new THREE.MeshBasicMaterial({ color: 0xfff3d1, transparent: true, opacity: 0.13 });
+  for (let i = 0; i < 6; i++) {
+    const sp = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W - 1.0, 3.8), sunPatchMat);
+    sp.rotation.x = -Math.PI / 2;
+    sp.rotation.z = -0.24;
+    sp.position.set(0, 0.02, 2 - i * 16);
+    scene.add(sp);
+    sunPatches.push(sp);
+  }
+
+  // Paw dust puffs
+  const puffs = [];
+  let puffTimer = 0;
+  function spawnPuff(x, z) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xf0e1cc, transparent: true, opacity: 0.58 });
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.13, 7, 7), mat);
+    puff.position.set(x + (Math.random() - 0.5) * 0.24, 0.1, z + 0.42);
+    puff.userData = { life: 0.34 };
+    scene.add(puff);
+    puffs.push(puff);
+  }
+
+  // Floating 3D-projected popup text
+  const popLayer = document.getElementById('pop-layer');
+  const speedLines = document.getElementById('speed-lines');
+  function spawnPopup(worldX, worldY, worldZ, text, cls = '') {
+    const v = new THREE.Vector3(worldX, worldY, worldZ);
+    v.project(camera);
+    const px = (v.x * 0.5 + 0.5) * window.innerWidth;
+    const py = (-v.y * 0.5 + 0.5) * window.innerHeight;
+    const el = document.createElement('div');
+    el.className = `pop-num ${cls}`;
+    el.textContent = text;
+    el.style.left = `${px}px`;
+    el.style.top = `${py}px`;
+    popLayer.appendChild(el);
+    setTimeout(() => el.remove(), 800);
+  }
+
+  // Particle burst
+  const particles = [];
+  function spawnBurst(x, y, z, color, count = 14) {
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.6 });
+    for (let i = 0; i < count; i++) {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.09 + Math.random() * 0.06, 6, 6), mat);
+      p.position.set(x, y, z);
+      p.userData = {
+        vx: (Math.random() - 0.5) * 8.5,
+        vy: 3.2 + Math.random() * 5.6,
+        vz: (Math.random() - 0.5) * 5.5,
+        life: 0.68 + Math.random() * 0.32
+      };
+      scene.add(p);
+      particles.push(p);
+    }
+  }
+
+  // Crafted painted wooden gate banner texture (warm, calm, legible)
+  function makeGateTexture(text, subText, bgTop, bgBottom, rimColor) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, bgTop);
+    grad.addColorStop(1, bgBottom);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Subtle fabric/linen weave grain
+    ctx.fillStyle = 'rgba(255, 250, 240, 0.05)';
+    for (let y = 0; y < 256; y += 8) ctx.fillRect(0, y, 256, 2);
+
+    // Inner painted frame border
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(14, 14, 228, 228);
+
+    // Corner brass/wood rivet dots
+    ctx.fillStyle = 'rgba(255, 248, 232, 0.55)';
+    [[28, 28], [228, 28], [28, 228], [228, 228]].forEach(([rx, ry]) => {
+      ctx.beginPath();
+      ctx.arc(rx, ry, 5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Main label with soft shadow
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const fontSize = text.length > 4 ? 64 : 96;
+    ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
+    ctx.fillStyle = 'rgba(28, 20, 14, 0.28)';
+    ctx.fillText(text, 128, 118);
+    ctx.fillStyle = '#fffaf2';
+    ctx.fillText(text, 128, 114);
+
+    // Subtitle pill
+    ctx.fillStyle = 'rgba(255, 250, 242, 0.2)';
+    ctx.fillRect(46, 178, 164, 38);
+    ctx.font = '800 24px system-ui, sans-serif';
+    ctx.fillStyle = '#fffaf2';
+    ctx.fillText(subText, 128, 198);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  // Build volumetric painted-wood gate arch grounded on the floor
+  function buildGateArch(tex, pillarColor, trimColor) {
+    const g = new THREE.Group();
+    const postMat = new THREE.MeshStandardMaterial({ color: pillarColor, roughness: 0.72, metalness: 0.05 });
+    const plinthMat = new THREE.MeshStandardMaterial({ color: trimColor, roughness: 0.76 });
+
+    // Left & right vertical pillars seated flush on floor (y = 0)
+    [-1.08, 1.08].forEach(px => {
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.2, 0.36), plinthMat);
+      plinth.position.set(px, 0.1, 0);
+      plinth.castShadow = true;
+      g.add(plinth);
+
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.55, 0.24), postMat);
+      post.position.set(px, 1.38, 0);
+      post.castShadow = true;
+      g.add(post);
+
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.12, 0.3), plinthMat);
+      cap.position.set(px, 2.66, 0);
+      g.add(cap);
+    });
+
+    // Top crossbeam lintel
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.22, 0.32), postMat);
+    lintel.position.set(0, 2.74, 0);
+    lintel.castShadow = true;
+    g.add(lintel);
+
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(2.66, 0.08, 0.38), plinthMat);
+    crown.position.set(0, 2.88, 0);
+    g.add(crown);
+
+    // Subtle soft translucent hanging banner recessed inside the wooden arch
+    const banner = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.98, 2.38),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.87, side: THREE.DoubleSide })
+    );
+    banner.position.set(0, 1.44, 0.0);
+    g.add(banner);
+
+    return g;
+  }
+
+  // Fast 2-second mental-math generator (grades 1-4, strictly integer, 3 unique options, valid c in 0..2)
+  let currentGrade = '1';
+  function getQuestion() {
+    let q = '', ans = 0;
+    const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    if (currentGrade === '1') {
+      if (Math.random() < 0.55) {
+        const a = ri(2, 10), b = ri(2, 9);
+        q = `${a} + ${b} = ?`; ans = a + b;
+      } else {
+        const a = ri(6, 18), b = ri(2, Math.min(9, a - 1));
+        q = `${a} − ${b} = ?`; ans = a - b;
+      }
+    } else if (currentGrade === '2') {
+      const t = Math.random();
+      if (t < 0.42) {
+        const a = ri(2, 5), b = ri(2, 9);
+        q = `${a} × ${b} = ?`; ans = a * b;
+      } else if (t < 0.72) {
+        const a = ri(11, 39), b = ri(4, 20);
+        q = `${a} + ${b} = ?`; ans = a + b;
+      } else {
+        const a = ri(22, 58), b = ri(5, 18);
+        q = `${a} − ${b} = ?`; ans = a - b;
+      }
+    } else if (currentGrade === '3') {
+      const t = Math.random();
+      if (t < 0.55) {
+        const a = ri(3, 9), b = ri(3, 9);
+        q = `${a} × ${b} = ?`; ans = a * b;
+      } else {
+        const b = ri(2, 9), res = ri(2, 9);
+        q = `${b * res} ÷ ${b} = ?`; ans = res;
+      }
+    } else {
+      // Grade 4: quick mental math (no ugly division like 394 / 8)
+      const t = Math.random();
+      if (t < 0.35) {
+        const a = [11, 12, 15, 20, 25][ri(0, 4)], b = ri(2, 5);
+        q = `${a} × ${b} = ?`; ans = a * b;
+      } else if (t < 0.65) {
+        const b = ri(2, 9), res = ri(4, 12);
+        q = `${b * res} ÷ ${b} = ?`; ans = res;
+      } else if (t < 0.84) {
+        const a = ri(20, 56), b = ri(11, 34);
+        q = `${a} + ${b} = ?`; ans = a + b;
+      } else {
+        const a = ri(48, 96), b = ri(12, 36);
+        q = `${a} − ${b} = ?`; ans = a - b;
+      }
+    }
+
+    const set = new Set([ans]);
+    const deltas = [-10, -3, -2, -1, 1, 2, 3, 4, 10];
+    let guard = 0;
+    while (set.size < 3 && guard < 40) {
+      guard++;
+      const d = deltas[ri(0, deltas.length - 1)];
+      const cand = ans + d;
+      if (cand >= 0 && !set.has(cand)) set.add(cand);
+    }
+    let fallback = ans + 1;
+    while (set.size < 3) {
+      if (!set.has(fallback)) set.add(fallback);
+      fallback++;
+    }
+
+    const opts = Array.from(set);
+    // Fisher-Yates shuffle
+    for (let i = opts.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [opts[i], opts[j]] = [opts[j], opts[i]];
+    }
+    // Critical fix: search numeric ans in numeric opts array!
+    const c = opts.indexOf(ans);
+    return { q, o: opts.map(String), c };
+  }
+
+  // Sculpted cozy home slipper obstacle
+  function spawnSlipper(laneIdx, z) {
+    const g = new THREE.Group();
+    const isBerry = Math.random() < 0.5;
+    const soleColor = isBerry ? 0x6e4246 : 0x45525e;
+    const topColor = isBerry ? 0xa34e5d : 0x5c7185;
+    const fleeceColor = 0xf2e8da;
+
+    const soleMat = new THREE.MeshStandardMaterial({ color: soleColor, roughness: 0.9 });
+    const topMat = new THREE.MeshStandardMaterial({ color: topColor, roughness: 0.94 });
+    const fleeceMat = new THREE.MeshStandardMaterial({ color: fleeceColor, roughness: 0.96 });
+
+    // Rounded contoured sole (heel + bridge + toe)
+    const soleMid = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.2, 0.92), soleMat);
+    soleMid.position.y = 0.1;
+    soleMid.castShadow = true;
+    g.add(soleMid);
+    [-0.46, 0.46].forEach((sz, idx) => {
+      const end = new THREE.Mesh(new THREE.CylinderGeometry(idx === 0 ? 0.53 : 0.48, idx === 0 ? 0.54 : 0.49, 0.2, 16), soleMat);
+      end.position.set(0, 0.1, sz);
+      end.castShadow = true;
+      g.add(end);
+    });
+
+    // Cream stitched welt rim around inner footbed
+    const footbed = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.05, 1.38), fleeceMat);
+    footbed.position.set(0, 0.21, 0.02);
+    g.add(footbed);
+
+    // Curved arched plush upper cuff
+    const arch = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.51, 0.53, 0.78, 16, 1, false, 0, Math.PI),
+      topMat
+    );
+    arch.rotation.z = Math.PI / 2;
+    arch.rotation.y = Math.PI / 2;
+    arch.scale.set(1.0, 1.0, 0.85);
+    arch.position.set(0, 0.19, -0.22);
+    arch.castShadow = true;
+    g.add(arch);
+
+    // Fluffy fleece collar opening rim
+    const cuff = new THREE.Mesh(
+      new THREE.TorusGeometry(0.49, 0.085, 8, 16, Math.PI),
+      fleeceMat
+    );
+    cuff.scale.set(1.0, 0.88, 1.0);
+    cuff.position.set(0, 0.21, 0.16);
+    g.add(cuff);
+
+    g.position.set(LANES[laneIdx], 0, z);
+    g.userData = { type: 'slipper', lane: laneIdx, hit: false };
+    scene.add(g);
+    entities.push(g);
+  }
+
+  // Textured kraft cardboard box with claw scratches, shipping sticker & bent open flaps
+  function spawnBox(laneIdx, z) {
+    const g = new THREE.Group();
+    const sideTex = Math.random() < 0.6 ? boxTexA : boxTexB;
+    const boxMat = new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.92, metalness: 0.0 });
+    const flapMat = new THREE.MeshStandardMaterial({ color: 0xb18355, roughness: 0.94 });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.08, 1.24), boxMat);
+    body.position.y = 0.54;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    g.add(body);
+
+    // Open angled cardboard flaps on top
+    const flapL = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.045, 1.22), flapMat);
+    flapL.position.set(-0.78, 1.18, 0);
+    flapL.rotation.z = 0.62;
+    g.add(flapL);
+
+    const flapR = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.045, 1.22), flapMat);
+    flapR.position.set(0.78, 1.18, 0);
+    flapR.rotation.z = -0.5;
+    g.add(flapR);
+
+    g.position.set(LANES[laneIdx], 0, z);
+    g.rotation.y = (Math.random() - 0.5) * 0.12;
+    g.userData = { type: 'box', lane: laneIdx, hit: false };
+    scene.add(g);
+    entities.push(g);
+  }
+
+  // Treat pickup: alternates between a tangled yarn ball and a plump catnip fish!
+  function spawnTreat(laneIdx, z) {
+    const g = new THREE.Group();
+    if (Math.random() < 0.52) {
+      // Cozy yarn ball
+      const ball = new THREE.Mesh(
+        new THREE.SphereGeometry(0.32, 16, 14),
+        new THREE.MeshStandardMaterial({ map: yarnTex, roughness: 0.92 })
+      );
+      ball.castShadow = true;
+      g.add(ball);
+      const loop = new THREE.Mesh(
+        new THREE.TorusGeometry(0.33, 0.032, 6, 16),
+        new THREE.MeshStandardMaterial({ color: 0xe8b57c, roughness: 0.9 })
+      );
+      loop.rotation.set(0.6, 0.4, 0.2);
+      g.add(loop);
+    } else {
+      // Golden plush catnip fish
+      const fishMat = new THREE.MeshStandardMaterial({ color: 0xe5a23e, emissive: 0x5c3608, emissiveIntensity: 0.35, roughness: 0.45 });
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), fishMat);
+      body.scale.set(1.55, 0.92, 0.62);
+      body.castShadow = true;
+      g.add(body);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.28, 4), fishMat);
+      tail.rotation.z = Math.PI / 2;
+      tail.scale.set(1.0, 1.0, 0.32);
+      tail.position.set(-0.36, 0, 0);
+      g.add(tail);
+      const fin = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.2, 4), fishMat);
+      fin.scale.set(1.0, 1.0, 0.3);
+      fin.position.set(0.02, 0.21, 0);
+      g.add(fin);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), new THREE.MeshBasicMaterial({ color: 0x211810 }));
+      eye.position.set(0.22, 0.05, 0.12);
+      g.add(eye);
+      const eye2 = eye.clone();
+      eye2.position.z = -0.12;
+      g.add(eye2);
+    }
+
+    g.position.set(LANES[laneIdx], 0.88, z);
+    g.userData = { type: 'treat', lane: laneIdx, hit: false };
+    scene.add(g);
+    entities.push(g);
+  }
+
+  // Viral pack multiplier / trap arch gates
+  function spawnAdGateRow(z) {
+    const group = new THREE.Group();
+    group.position.set(0, 0, z);
+    const goodPool = [
+      { label: '+3', sub: 'СТАЯ', op: 'add', val: 3 },
+      { label: '+5', sub: 'СТАЯ', op: 'add', val: 5 },
+      { label: '×2', sub: 'БУСТ', op: 'mul', val: 2 }
+    ];
+    const badPool = [
+      { label: '−2', sub: 'ОПАСНО', op: 'sub', val: 2 },
+      { label: '−4', sub: 'ЛОВУШКА', op: 'sub', val: 4 },
+      { label: '÷2', sub: 'МИНУС', op: 'div', val: 2 }
+    ];
+    const opts = [
+      goodPool[Math.floor(Math.random() * goodPool.length)],
+      badPool[Math.floor(Math.random() * badPool.length)],
+      Math.random() < 0.5
+        ? goodPool[Math.floor(Math.random() * goodPool.length)]
+        : badPool[Math.floor(Math.random() * badPool.length)]
+    ];
+    for (let i = opts.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [opts[i], opts[j]] = [opts[j], opts[i]];
+    }
+
+    const panels = [];
+    for (let i = 0; i < 3; i++) {
+      const o = opts[i];
+      const isGood = o.op === 'add' || o.op === 'mul';
+      const tex = makeGateTexture(
+        o.label,
+        o.sub,
+        isGood ? '#3b8c60' : '#b24150',
+        isGood ? '#276644' : '#852a37',
+        isGood ? '#b8ebd0' : '#f5c2c9'
+      );
+      const arch = buildGateArch(tex, isGood ? 0x2f6849 : 0x7c343e, isGood ? 0xd9c7ad : 0xdcc4b8);
+      arch.position.set(LANES[i], 0, 0);
+      group.add(arch);
+      panels.push({ mesh: arch, ...o, isGood });
+    }
+    group.userData = { type: 'adgate', panels, resolved: false };
+    scene.add(group);
+    entities.push(group);
+  }
+
+  // Math quiz arch gates
+  function spawnQuizGateRow(z) {
+    const q = getQuestion();
+    const group = new THREE.Group();
+    group.position.set(0, 0, z);
+    const panels = [];
+    for (let i = 0; i < 3; i++) {
+      const isRight = i === q.c;
+      const tex = makeGateTexture(String(q.o[i]), 'ВЫБЕРИ', '#396094', '#26436b', '#bdd4f0');
+      const arch = buildGateArch(tex, 0x324b6b, 0xdfd0ba);
+      arch.position.set(LANES[i], 0, 0);
+      group.add(arch);
+      panels.push({ mesh: arch, isRight, text: String(q.o[i]) });
+    }
+    group.userData = { type: 'quizgate', q, panels, resolved: false, startZ: z };
+    scene.add(group);
+    entities.push(group);
+    activeQuizGate = group;
+    qBar.textContent = q.q;
+    qWrap.classList.add('show');
+  }
+
+  // Game State
+  let entities = [];
+  let state = 'menu'; // menu | play | paused | over
+  let targetLane = 1;
+  let playerX = 0;
+  let playerY = 0;
+  let velY = 0;
+  let isJumping = false;
+  let speed = 13.5;
+  let score = 0;
+  let packCount = 1;
+  let maxPack = 1;
+  let lives = 3;
+  let combo = 1;
+  let correctGates = 0;
+  let wrongGates = 0;
+  let lossReason = '';
+  let turboTimer = 0;
+  let earPinTimer = 0;
+  let spawnTimer = 0;
+  let waveCount = 0;
+  let activeQuizGate = null;
+  let time = 0;
+  let shake = 0;
+  let best = Number(localStorage.getItem('sayan_runner_best') || 0);
+  let bestPack = Number(localStorage.getItem('sayan_runner_best_pack') || 1);
+
+  // Read-only debug hook for automated checks
+  Object.defineProperty(window, '__SAYAN_DEBUG', {
+    value: () => ({
+      state,
+      lives,
+      packCount,
+      score,
+      combo,
+      targetLane,
+      correctGates,
+      wrongGates,
+      turboTimer,
+      activeQuiz: activeQuizGate ? {
+        q: activeQuizGate.userData.q.q,
+        o: activeQuizGate.userData.q.o,
+        c: activeQuizGate.userData.q.c,
+        z: activeQuizGate.position.z
+      } : null
+    }),
+    writable: false,
+    configurable: false
+  });
+
+  // DOM refs
+  const elScore = document.getElementById('score');
+  const elPack = document.getElementById('pack');
+  const elLives = document.getElementById('lives');
+  const elSpeed = document.getElementById('speed-val');
+  const elBest = document.getElementById('best');
+  const elCombo = document.getElementById('combo');
+  const elComboPill = document.getElementById('combo-pill');
+  const elTurbo = document.getElementById('turbo-pill');
+  const qWrap = document.getElementById('question-wrap');
+  const qBar = document.getElementById('question-bar');
+  const slowmoFill = document.getElementById('slowmo-fill');
+  const toast = document.getElementById('toast');
+  const overlay = document.getElementById('overlay');
+  const pauseOverlay = document.getElementById('pause-overlay');
+  const ovTitle = document.getElementById('ov-title');
+  const ovReason = document.getElementById('ov-reason');
+  const ovSub = document.getElementById('ov-sub');
+  const ovStats = document.getElementById('ov-stats');
+  const ovBest = document.getElementById('ov-best');
+  const stCorrect = document.getElementById('st-correct');
+  const stWrong = document.getElementById('st-wrong');
+  const stMaxPack = document.getElementById('st-maxpack');
+  const stBest = document.getElementById('st-best');
+  const startBtn = document.getElementById('start-btn');
+  const muteBtn = document.getElementById('mute-btn');
+  const pauseBtn = document.getElementById('pause-btn');
+  const resumeBtn = document.getElementById('resume-btn');
+  const restartBtn = document.getElementById('restart-btn');
+  const camImg = document.getElementById('cam-img');
+  const camLabel = document.getElementById('cam-label');
+
+  function syncMuteIcon() {
+    muteBtn.textContent = isMuted ? '🔇' : '🔊';
+  }
+  syncMuteIcon();
+
+  function toggleMute() {
+    isMuted = !isMuted;
+    localStorage.setItem('sayan_runner_muted', isMuted ? '1' : '0');
+    syncMuteIcon();
+    muteBtn.blur();
+  }
+
+  function togglePause() {
+    if (state === 'play') {
+      state = 'paused';
+      pauseOverlay.classList.remove('hidden');
+      pauseBtn.textContent = '▶';
+    } else if (state === 'paused') {
+      state = 'play';
+      pauseOverlay.classList.add('hidden');
+      pauseBtn.textContent = '⏸';
+      last = performance.now();
+    }
+    pauseBtn.blur();
+  }
+
+  elBest.textContent = best;
+  ovBest.textContent = `Рекорд: ${best} · Макс. стая: x${bestPack}`;
+
+  let toastTimer = 0;
+  function showToast(msg, bad = false) {
+    toast.textContent = msg;
+    toast.classList.toggle('bad', bad);
+    toast.classList.add('show');
+    toastTimer = 1.2;
+  }
+
+  function setCamReaction(src, label) {
+    camImg.src = src;
+    camLabel.textContent = label;
+    camImg.classList.add('bounce');
+    setTimeout(() => camImg.classList.remove('bounce'), 220);
+  }
+
+  function clearEntities() {
+    entities.forEach(e => scene.remove(e));
+    entities = [];
+    activeQuizGate = null;
+    qWrap.classList.remove('show');
+  }
+
+  function updateHud() {
+    elScore.textContent = score;
+    elPack.textContent = packCount;
+    elLives.textContent = Math.max(0, lives);
+    if (elSpeed) elSpeed.textContent = (speed / 13.5).toFixed(1);
+    elCombo.textContent = combo;
+    elComboPill.style.display = combo > 1 ? 'flex' : 'none';
+    elTurbo.style.display = turboTimer > 0 ? 'flex' : 'none';
+  }
+
+  function startGame() {
+    clearEntities();
+    pauseOverlay.classList.add('hidden');
+    pauseBtn.textContent = '⏸';
+    state = 'play';
+    targetLane = 1;
+    playerX = 0;
+    playerY = 0;
+    velY = 0;
+    isJumping = false;
+    speed = 13.5;
+    score = 0;
+    packCount = 1;
+    maxPack = 1;
+    syncPackVisuals();
+    lives = 3;
+    combo = 1;
+    correctGates = 0;
+    wrongGates = 0;
+    lossReason = '';
+    turboTimer = 0;
+    earPinTimer = 0;
+    spawnTimer = 0.55;
+    waveCount = 0;
+    shake = 0;
+    overlay.classList.add('hidden');
+    sayan.rotation.y = 0;
+    sayan.position.set(0, 0, 0);
+    setCamReaction('assets/photo_face_closeup.jpg', 'Погнали!');
+    updateHud();
+    last = performance.now();
+    beep(440, 0.12, 'triangle', 0.07, 660);
+    startBtn.blur();
+  }
+
+  function endGame(reason = 'Закончились жизни') {
+    lives = 0;
+    lossReason = reason;
+    updateHud();
+    state = 'over';
+    pauseOverlay.classList.add('hidden');
+    pauseBtn.textContent = '⏸';
+
+    if (score > best) {
+      best = score;
+      localStorage.setItem('sayan_runner_best', String(best));
+    }
+    if (maxPack > bestPack) {
+      bestPack = maxPack;
+      localStorage.setItem('sayan_runner_best_pack', String(bestPack));
+    }
+    elBest.textContent = best;
+    ovTitle.textContent = `Финиш! Очки: ${score}`;
+    ovReason.textContent = `Причина: ${lossReason}`;
+    ovReason.style.display = 'inline-block';
+    ovSub.textContent = 'Выбирай зелёные ворота и береги жизни на сложных примерах.';
+    ovStats.style.display = 'grid';
+    stCorrect.textContent = String(correctGates);
+    stWrong.textContent = String(wrongGates);
+    stMaxPack.textContent = `x${maxPack}`;
+    stBest.textContent = String(best);
+    ovBest.textContent = `Лучший рекорд: ${best} · Лучшая стая: x${bestPack}`;
+    startBtn.textContent = 'ЕЩЁ РАЗ!';
+    overlay.classList.remove('hidden');
+    qWrap.classList.remove('show');
+    setCamReaction('assets/photo_grumpy.jpg', '0 жизней');
+    beep(240, 0.34, 'sawtooth', 0.065, 110);
+  }
+
+  let squash = 0;
+  function moveLane(dir) {
+    if (state !== 'play') return;
+    const prev = targetLane;
+    targetLane = Math.max(0, Math.min(2, targetLane + dir));
+    if (targetLane !== prev) {
+      squash = 0.2;
+      beep(320 + targetLane * 60, 0.055, 'sine', 0.045);
+    }
+  }
+
+  function jump() {
+    if (state !== 'play' || isJumping) return;
+    isJumping = true;
+    velY = 12.8;
+    squash = -0.25;
+    spawnPuff(playerX, 0);
+    beep(300, 0.13, 'triangle', 0.065, 620);
+  }
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (state === 'play' || state === 'paused') togglePause();
+      return;
+    }
+    if (e.code === 'KeyM') {
+      toggleMute();
+      return;
+    }
+    if (['ArrowLeft', 'KeyA'].includes(e.code)) moveLane(-1);
+    if (['ArrowRight', 'KeyD'].includes(e.code)) moveLane(1);
+    if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) {
+      if (state === 'play') { e.preventDefault(); jump(); }
+    }
+    if (e.code === 'KeyR' && state === 'over') startGame();
+  });
+
+  let touchStartX = 0, touchStartY = 0;
+  window.addEventListener('touchstart', e => {
+    if (!e.touches.length) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  window.addEventListener('touchend', e => {
+    if (!e.changedTouches.length || state !== 'play') return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) moveLane(dx > 0 ? 1 : -1);
+    else if (dy < -28) jump();
+  }, { passive: true });
+
+  document.getElementById('btn-left').addEventListener('click', () => moveLane(-1));
+  document.getElementById('btn-right').addEventListener('click', () => moveLane(1));
+  document.getElementById('btn-jump').addEventListener('click', jump);
+  muteBtn.addEventListener('click', toggleMute);
+  pauseBtn.addEventListener('click', togglePause);
+  resumeBtn.addEventListener('click', togglePause);
+  restartBtn.addEventListener('click', startGame);
+  startBtn.addEventListener('click', startGame);
+
+  document.getElementById('grade-row').addEventListener('click', e => {
+    const btn = e.target.closest('.gbtn');
+    if (!btn) return;
+    currentGrade = btn.dataset.g;
+    document.querySelectorAll('.gbtn').forEach(b => b.classList.toggle('active', b === btn));
+  });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // Natural blinking & ear pinning update for any cat rig
+  function updateCatExpression(catObj, dt, pinAmount) {
+    const cu = catObj.userData;
+    cu.blinkTimer -= dt;
+    if (cu.blinkTimer <= 0) {
+      cu.blinkProgress = 0.16;
+      cu.blinkTimer = 2.4 + Math.random() * 2.6;
+    }
+    const blinking = cu.blinkProgress > 0;
+    if (blinking) cu.blinkProgress = Math.max(0, cu.blinkProgress - dt);
+    cu.eyelids.forEach(({ lid }) => {
+      lid.visible = blinking;
+      if (blinking) {
+        const phase = Math.sin((cu.blinkProgress / 0.16) * Math.PI);
+        // Rotate pole from +Y forward toward -Z so the lid closes down over the front of the eye
+        lid.rotation.x = -0.18 - phase * 1.42;
+      }
+    });
+    cu.earPivots.forEach(({ pivot, baseRotZ, side }) => {
+      // Positive X tilts tips backward (+Z); -side flares ears outward left/right
+      pivot.rotation.x = pinAmount * 0.85;
+      pivot.rotation.z = baseRotZ - side * pinAmount * 0.52;
+    });
+  }
+
+  // Main Loop
+  let last = performance.now();
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const rawDt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+
+    if (state === 'paused') {
+      renderer.render(scene, camera);
+      return;
+    }
+
+    const dt = rawDt;
+    time += dt;
+    const u = sayan.userData;
+
+    // Gentle drifting dust motes
+    motes.children.forEach(m => {
+      m.position.y += Math.sin(time * m.userData.speed + m.userData.phase) * dt * 0.2;
+      if (state === 'play') {
+        m.position.z += 5.0 * dt;
+        if (m.position.z > 8) m.position.z -= 58;
+      }
+    });
+    if (state === 'play') {
+      sunPatches.forEach(sp => {
+        sp.position.z += speed * 0.88 * dt;
+        if (sp.position.z > 12) sp.position.z -= 96;
+      });
+    }
+
+    // Paw dust puffs
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const pf = puffs[i];
+      pf.userData.life -= dt;
+      pf.position.y += dt * 0.72;
+      pf.position.z += 11 * dt;
+      pf.scale.setScalar(1 + (0.34 - pf.userData.life) * 3.2);
+      pf.material.opacity = Math.max(0, pf.userData.life * 1.7);
+      if (pf.userData.life <= 0) { scene.remove(pf); puffs.splice(i, 1); }
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.userData.life -= dt;
+      p.userData.vy -= 18 * dt;
+      p.position.x += p.userData.vx * dt;
+      p.position.y += p.userData.vy * dt;
+      p.position.z += p.userData.vz * dt;
+      if (p.userData.life <= 0) {
+        scene.remove(p);
+        particles.splice(i, 1);
+      }
+    }
+
+    // Idle menu & finish pose (camera pulled back so full cute cat silhouette sits comfortably below top edge)
+    if (state !== 'play') {
+      sayan.position.set(0, 0, 1.15);
+      sayan.rotation.y = Math.sin(time * 0.65) * 0.38 + Math.PI;
+      u.bodyPivot.position.y = Math.sin(time * 3.1) * 0.035;
+      u.bodyPivot.rotation.set(0, 0, 0);
+      u.head.rotation.set(Math.sin(time * 1.4) * 0.045, Math.sin(time * 0.9) * 0.13, Math.sin(time * 1.7) * 0.06);
+      u.tailPivot.rotation.z = Math.sin(time * 3.6) * 0.32;
+      u.legs.forEach(l => l.rotation.x = 0);
+      u.aura.material.opacity = 0;
+      updateCatExpression(sayan, dt, state === 'over' ? 0.85 : 0);
+      camera.position.lerp(new THREE.Vector3(0, 1.68, 6.35), 0.12);
+      camera.lookAt(0, 0.44, 1.15);
+      renderer.render(scene, camera);
+      return;
+    }
+
+    // Slight focus slowdown on active quiz gates
+    let focusFactor = 1.0;
+    if (activeQuizGate && !activeQuizGate.userData.resolved) {
+      const dist = Math.max(0, -activeQuizGate.position.z);
+      const frac = Math.min(1, dist / Math.abs(activeQuizGate.userData.startZ));
+      slowmoFill.style.transform = `scaleX(${frac})`;
+      focusFactor = 0.78;
+    }
+
+    const boost = turboTimer > 0 ? 1.32 : 1.0;
+    const effSpeed = speed * boost * focusFactor;
+    speed = Math.min(36, speed + dt * (0.42 + waveCount * 0.015));
+
+    if (turboTimer > 0) {
+      turboTimer = Math.max(0, turboTimer - dt);
+      u.aura.material.opacity = 0.52 + Math.sin(time * 14) * 0.18;
+      u.aura.scale.setScalar(1 + Math.sin(time * 11) * 0.07);
+    } else {
+      u.aura.material.opacity = 0;
+    }
+
+    if (earPinTimer > 0) earPinTimer = Math.max(0, earPinTimer - dt);
+    const earPin = Math.min(1, earPinTimer * 2.2);
+
+    // Calm scrolling floor, smooth rug, dashes, wooden wainscoting & sunlit apartment props
+    woodTex.offset.y -= effSpeed * dt * 0.05;
+    rugTex.offset.y -= effSpeed * dt * 0.04;
+    const wainscotScroll = (effSpeed * dt) / 3.2;
+    wainscotTexL.offset.x += wainscotScroll;
+    wainscotTexR.offset.x -= wainscotScroll;
+    laneDashes.forEach(d => {
+      d.position.z += effSpeed * dt;
+      if (d.position.z > 10) d.position.z -= 93.6;
+    });
+    lamps.forEach(l => {
+      l.position.z += effSpeed * dt;
+      if (l.position.z > 10) l.position.z -= 108;
+    });
+    roomProps.forEach(p => {
+      p.position.z += effSpeed * dt;
+      if (p.position.z > 12) p.position.z -= 95;
+    });
+
+    // Horizontal lane easing with expressive body lean and head turn
+    const desiredX = LANES[targetLane];
+    const diffX = desiredX - playerX;
+    playerX += diffX * Math.min(1, dt * 13);
+    sayan.position.x = playerX;
+    u.bodyPivot.rotation.z = -diffX * 0.17;
+    u.head.rotation.y = -diffX * 0.12;
+    u.head.rotation.z = -diffX * 0.06;
+
+    // Jump physics + landing squash & stretch
+    if (isJumping) {
+      velY -= 32 * dt;
+      playerY += velY * dt;
+      if (playerY <= 0) {
+        playerY = 0; velY = 0; isJumping = false;
+        squash = 0.28;
+        spawnPuff(playerX, 0);
+      }
+    }
+    squash *= Math.pow(0.001, dt);
+    const syScale = 1 - squash;
+    const sxzScale = 1 + squash * 0.6;
+    u.bodyPivot.scale.set(sxzScale, syScale, sxzScale);
+    sayan.position.y = playerY;
+    u.shadow.position.y = 0.03 - playerY;
+    u.shadow.scale.setScalar(Math.max(0.45, 1 - playerY * 0.22));
+
+    if (!isJumping) {
+      puffTimer -= dt;
+      if (puffTimer <= 0) { spawnPuff(playerX, 0); puffTimer = turboTimer > 0 ? 0.065 : 0.145; }
+    }
+    speedLines.classList.toggle('fast', turboTimer > 0 || effSpeed > 19.5);
+
+    // Gallop cycle
+    const runCycle = time * (effSpeed * 0.92 + 3);
+    if (isJumping) {
+      u.legs[0].rotation.x = 0.62; u.legs[1].rotation.x = 0.62;
+      u.legs[2].rotation.x = -0.62; u.legs[3].rotation.x = -0.62;
+      u.bodyPivot.rotation.x = Math.max(-0.26, Math.min(0.26, velY * 0.025));
+    } else {
+      u.legs[0].rotation.x = Math.sin(runCycle) * 0.85;
+      u.legs[1].rotation.x = Math.sin(runCycle + Math.PI) * 0.85;
+      u.legs[2].rotation.x = Math.sin(runCycle + Math.PI) * 0.85;
+      u.legs[3].rotation.x = Math.sin(runCycle) * 0.85;
+      u.bodyPivot.position.y = Math.abs(Math.sin(runCycle)) * 0.11;
+      u.bodyPivot.rotation.x = Math.sin(runCycle) * 0.055;
+    }
+    u.tailPivot.rotation.z = Math.sin(runCycle * 0.7) * 0.4 - diffX * 0.12;
+    updateCatExpression(sayan, dt, earPin);
+
+    // Update mini-Sayan squad following behind
+    miniCats.forEach((m, idx) => {
+      const row = Math.floor(idx / 2) + 1;
+      const side = idx % 2 === 0 ? -1 : 1;
+      const tx = playerX + side * (0.76 + (row % 2) * 0.28);
+      const tz = row * 0.96;
+      m.position.x += (tx - m.position.x) * Math.min(1, dt * 8);
+      m.position.z = tz;
+      m.position.y = Math.max(0, playerY * 0.68);
+      const mu = m.userData;
+      mu.bodyPivot.rotation.z = -(tx - m.position.x) * 0.2;
+      mu.legs[0].rotation.x = Math.sin(runCycle + idx) * 0.85;
+      mu.legs[1].rotation.x = Math.sin(runCycle + idx + Math.PI) * 0.85;
+      mu.legs[2].rotation.x = Math.sin(runCycle + idx + Math.PI) * 0.85;
+      mu.legs[3].rotation.x = Math.sin(runCycle + idx) * 0.85;
+      mu.tailPivot.rotation.z = Math.sin(runCycle * 0.7 + idx) * 0.4;
+      updateCatExpression(m, dt, earPin * 0.8);
+    });
+
+    // Camera follow
+    const targetFov = turboTimer > 0 ? 72 : (activeQuizGate ? 57 : 60);
+    camera.fov += (targetFov - camera.fov) * 0.1;
+    camera.updateProjectionMatrix();
+    const sx = shake > 0 ? (Math.random() - 0.5) * shake : 0;
+    const sy = shake > 0 ? (Math.random() - 0.5) * shake : 0;
+    shake = Math.max(0, shake - dt * 1.85);
+    camera.position.set(playerX * 0.32 + sx, 3.45 + playerY * 0.22 + sy, 6.9);
+    camera.lookAt(playerX * 0.22, 0.98, -5);
+
+    // Spawn waves
+    spawnTimer -= dt;
+    if (spawnTimer <= 0 && !activeQuizGate) {
+      waveCount++;
+      if (waveCount % 5 === 0) {
+        spawnQuizGateRow(-48);
+        spawnTimer = 2.4;
+      } else if (waveCount % 3 === 0) {
+        spawnAdGateRow(-46);
+        spawnTimer = 1.9;
+      } else {
+        const safeLane = Math.floor(Math.random() * 3);
+        const obstacleCount = speed > 16.5 && Math.random() < 0.55 ? 2 : 1;
+        const blocked = [0, 1, 2].filter(l => l !== safeLane);
+        if (blocked.length > 1 && Math.random() < 0.5) blocked.reverse();
+        blocked.slice(0, obstacleCount).forEach(l => {
+          if (Math.random() < 0.52) spawnSlipper(l, -48);
+          else spawnBox(l, -48);
+        });
+        for (let t = 0; t < 3; t++) spawnTreat(safeLane, -46 - t * 2.5);
+        spawnTimer = Math.max(0.56, 1.28 - speed * 0.02);
+      }
+    }
+
+    if (Math.random() < dt * 7) {
+      score += 1 * Math.max(1, packCount) * combo;
+      updateHud();
+    }
+
+    if (toastTimer > 0) {
+      toastTimer -= dt;
+      if (toastTimer <= 0) toast.classList.remove('show');
+    }
+
+    // Entities movement & collisions
+    for (let i = entities.length - 1; i >= 0; i--) {
+      const e = entities[i];
+      e.position.z += effSpeed * dt;
+
+      if (e.userData.type === 'treat') {
+        e.rotation.y += dt * 3.1;
+        e.position.y = 0.85 + Math.sin(time * 4.8 + i) * 0.13;
+        if (!e.userData.hit && Math.abs(e.position.z) < 0.95 && Math.abs(e.position.x - playerX) < 1.0) {
+          e.userData.hit = true;
+          const pts = 15 * combo * Math.min(5, packCount);
+          score += pts;
+          spawnBurst(e.position.x, e.position.y, 0, 0xe8ab45, 9);
+          spawnPopup(e.position.x, 1.8, 0, `+${pts}`, 'gold');
+          showToast(`+${pts} игрушка!`);
+          beep(680, 0.085, 'sine', 0.065, 980);
+          scene.remove(e);
+          entities.splice(i, 1);
+          updateHud();
+          continue;
+        }
+      } else if (e.userData.type === 'slipper' || e.userData.type === 'box') {
+        const jumpClear = e.userData.type === 'slipper' ? playerY > 0.6 : playerY > 1.12;
+        if (!e.userData.hit && Math.abs(e.position.z) < 0.88 && Math.abs(e.position.x - playerX) < 0.92 && !jumpClear) {
+          e.userData.hit = true;
+          if (turboTimer > 0) {
+            score += 30 * packCount;
+            spawnBurst(e.position.x, 0.6, 0, 0xf2b544, 12);
+            showToast('Разнёс в тыгыдыке!');
+            beep(520, 0.1, 'triangle', 0.075, 820);
+          } else {
+            lives = Math.max(0, lives - 1);
+            combo = 1;
+            earPinTimer = 0.85;
+            shake = 0.45;
+            spawnBurst(playerX, 0.7, 0, 0xb83c4c, 12);
+            spawnPopup(playerX, 2.0, 0, '-1 ❤️', 'bad');
+            showToast(lives > 0 ? 'Ой! -1 жизнь' : '0 жизней!', true);
+            setCamReaction('assets/photo_grumpy.jpg', 'Ай-яй!');
+            beep(180, 0.22, 'sawtooth', 0.075, 95);
+            updateHud();
+            if (lives <= 0) {
+              endGame(e.userData.type === 'slipper' ? 'Столкновение с тапком' : 'Столкновение с коробкой');
+              return;
+            }
+          }
+        }
+      } else if (e.userData.type === 'adgate' && !e.userData.resolved && e.position.z >= -0.4) {
+        e.userData.resolved = true;
+        const p = e.userData.panels[targetLane];
+        if (p) {
+          const prev = packCount;
+          if (p.op === 'add') packCount = Math.min(MAX_PACK, packCount + p.val);
+          else if (p.op === 'mul') packCount = Math.min(MAX_PACK, packCount * p.val);
+          else if (p.op === 'sub') packCount = Math.max(1, packCount - p.val);
+          else if (p.op === 'div') packCount = Math.max(1, Math.floor(packCount / p.val));
+          if (packCount > maxPack) maxPack = packCount;
+          syncPackVisuals();
+
+          if (p.isGood) {
+            score += 25 * Math.min(5, packCount);
+            spawnBurst(LANES[targetLane], 1.2, 0, 0x3b8c60, 14);
+            spawnPopup(LANES[targetLane], 2.1, 0, p.label);
+            showToast(`${p.label}! Стая: x${packCount} (было x${prev})`);
+            setCamReaction('assets/secret_1.jpg', 'МОЩЬ!');
+            playChord([523, 659, 784], 0.14, 0.055);
+          } else {
+            combo = 1;
+            earPinTimer = 0.85;
+            shake = 0.48;
+            if (prev <= 1) lives = Math.max(0, lives - 1);
+            spawnBurst(LANES[targetLane], 1.2, 0, 0xb24150, 14);
+            spawnPopup(LANES[targetLane], 2.1, 0, prev <= 1 ? '-1 ❤️' : p.label, 'bad');
+            showToast(lives <= 0 ? '0 жизней!' : (prev <= 1 ? `${p.label}! -1 жизнь` : `${p.label}! Стая: x${packCount}`), true);
+            setCamReaction('assets/secret_9.jpg', 'Ну зачем?!');
+            beep(210, 0.24, 'sawtooth', 0.075, 110);
+            updateHud();
+            if (lives <= 0) {
+              endGame('Красная ловушка при стае x1');
+              return;
+            }
+          }
+          updateHud();
+        }
+      } else if (e.userData.type === 'quizgate' && !e.userData.resolved && e.position.z >= -0.4) {
+        e.userData.resolved = true;
+        const panel = e.userData.panels[targetLane];
+        qWrap.classList.remove('show');
+        if (panel && panel.isRight) {
+          correctGates++;
+          combo = Math.min(4, combo + 1);
+          packCount = Math.min(MAX_PACK, packCount + 1);
+          if (packCount > maxPack) maxPack = packCount;
+          syncPackVisuals();
+          turboTimer = 2.6;
+          score += 60 * combo;
+          spawnBurst(LANES[targetLane], 1.2, 0, 0x3b8c60, 18);
+          spawnPopup(LANES[targetLane], 2.2, 0, `+${60 * combo}`);
+          showToast(`Верно! Комбо x${combo}, +1 кот и Тыгыдык!`);
+          setCamReaction('assets/secret_1.jpg', 'ГЕНИЙ!');
+          playChord([523, 659, 784, 1046], 0.14, 0.05);
+        } else {
+          wrongGates++;
+          combo = 1;
+          earPinTimer = 1.05;
+          lives = Math.max(0, lives - 1);
+          packCount = Math.max(1, packCount - 2);
+          syncPackVisuals();
+          shake = 0.5;
+          const rightAns = e.userData.q.o[e.userData.q.c];
+          spawnBurst(LANES[targetLane], 1.2, 0, 0xb24150, 16);
+          spawnPopup(LANES[targetLane], 2.2, 0, '-1 ❤️', 'bad');
+          showToast(lives <= 0 ? `0 жизней! Ответ: ${rightAns}` : `Мимо! -1 жизнь и -2 кота (ответ ${rightAns})`, true);
+          setCamReaction('assets/secret_9.jpg', 'Упс!');
+          beep(220, 0.22, 'sawtooth', 0.075, 115);
+          updateHud();
+          if (lives <= 0) {
+            endGame(`Ошибка на примере (ответ ${rightAns})`);
+            return;
+          }
+        }
+        activeQuizGate = null;
+        updateHud();
+      }
+
+      if (e.position.z > 12) {
+        if (e === activeQuizGate) { activeQuizGate = null; qWrap.classList.remove('show'); }
+        scene.remove(e);
+        entities.splice(i, 1);
+      }
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
