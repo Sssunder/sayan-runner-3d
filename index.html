@@ -99,23 +99,50 @@
     pointer-events: none;
     z-index: 12;
   }
-  #question-wrap.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  #question-bar {
-    background: #fcf4df;
-    color: #2c221b;
-    padding: 9px 22px;
-    border-radius: 999px;
-    font-size: 19px;
+  #question-wrap {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.9);
+    opacity: 0;
+    transition: opacity 0.22s, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    pointer-events: none;
+    z-index: 17;
+  }
+  #question-wrap.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  #question-tag {
+    font-size: 11px;
     font-weight: 900;
-    box-shadow: 0 8px 22px rgba(72, 48, 22, 0.24);
-    border: 3px solid #c98636;
+    letter-spacing: 0.08em;
+    background: #22d3ee;
+    color: #071923;
+    padding: 2px 12px;
+    border-radius: 999px;
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.65);
+    white-space: nowrap;
+  }
+  #question-bar {
+    background: linear-gradient(180deg, #1b2f44, #0f1d2b);
+    color: #fff8e1;
+    padding: 10px 26px;
+    border-radius: 999px;
+    font-size: 26px;
+    font-weight: 900;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 24px rgba(34, 211, 238, 0.55);
+    border: 3px solid #f5b942;
     white-space: nowrap;
   }
   #slowmo-track {
-    width: 190px; height: 7px;
-    background: rgba(44, 34, 27, 0.28);
+    width: min(270px, 78vw); height: 10px;
+    background: rgba(10, 20, 30, 0.72);
+    border: 1px solid rgba(245, 185, 66, 0.6);
     border-radius: 999px;
     overflow: hidden;
+  }
+  @media (max-width: 600px) {
+    #question-wrap { top: 60px; }
+    #question-bar { font-size: 20px; padding: 8px 18px; }
   }
   #slowmo-fill {
     width: 100%; height: 100%;
@@ -472,6 +499,124 @@
   #boss-lbl { font-size: 12px; font-weight: 900; color: #fda4af; text-align: center; margin-bottom: 4px; }
   #boss-track { width: 100%; height: 10px; background: #2d121a; border-radius: 999px; overflow: hidden; }
   #boss-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #f43f5e, #fb923c); transition: width 0.08s linear; }
+
+  .mini-guide {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 0 0 10px;
+  }
+  .mini-guide span {
+    background: rgba(18, 35, 50, 0.9);
+    border: 1px solid rgba(212, 168, 86, 0.48);
+    color: #f4e4c1;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  #overlay.is-over .mini-guide { display: none; }
+
+  #tut-replay-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 9px 14px;
+    border-radius: 14px;
+    border: 1.5px solid rgba(212, 168, 86, 0.65);
+    background: rgba(18, 35, 50, 0.9);
+    color: #f4e4c1;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  #tut-replay-btn:active { transform: scale(0.98); }
+  #overlay.is-over #tut-replay-btn { display: none; }
+
+  #tut-card {
+    position: fixed;
+    left: 50%;
+    bottom: 76px;
+    transform: translateX(-50%);
+    width: min(390px, 92vw);
+    z-index: 19;
+    display: none;
+    background: linear-gradient(165deg, rgba(14, 28, 42, 0.96), rgba(9, 18, 28, 0.97));
+    border: 2px solid #22d3ee;
+    border-radius: 16px;
+    padding: 11px 14px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 18px rgba(34, 211, 238, 0.35);
+    pointer-events: auto;
+  }
+  #tut-card.show { display: block; }
+  .tut-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+  #tut-step-badge {
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    color: #071923;
+    background: #f5b942;
+    padding: 2px 10px;
+    border-radius: 999px;
+  }
+  #tut-skip-btn {
+    background: transparent;
+    border: 1px solid rgba(212, 168, 86, 0.55);
+    color: #cbd5e1;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #tut-skip-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+  #tut-text {
+    color: #fff8e1;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.32;
+  }
+
+  #boss-hit-btn {
+    position: fixed;
+    left: 50%;
+    bottom: 74px;
+    transform: translateX(-50%);
+    z-index: 18;
+    display: none;
+    padding: 12px 22px;
+    border-radius: 999px;
+    border: 2px solid #a5f3fc;
+    background: linear-gradient(90deg, #0891b2, #22d3ee, #f5b942);
+    color: #091722;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    box-shadow: 0 8px 26px rgba(34, 211, 238, 0.55), 0 0 0 3px rgba(212, 168, 86, 0.45);
+    cursor: pointer;
+    pointer-events: auto;
+    white-space: nowrap;
+    animation: bossPulse 0.55s ease-in-out infinite alternate;
+  }
+  #boss-hit-btn.show { display: block; }
+  #boss-hit-btn:active { transform: translateX(-50%) scale(0.95); }
+  @keyframes bossPulse {
+    from { box-shadow: 0 8px 22px rgba(34, 211, 238, 0.45), 0 0 0 2px rgba(212, 168, 86, 0.4); }
+    to { box-shadow: 0 10px 32px rgba(34, 211, 238, 0.8), 0 0 0 5px rgba(245, 185, 66, 0.65); }
+  }
+  @media (max-width: 600px) {
+    #tut-card { bottom: 76px; padding: 9px 12px; }
+    #tut-text { font-size: 13px; }
+    #boss-hit-btn { font-size: 13px; padding: 10px 18px; bottom: 74px; }
+    #overlay .panel { padding: 13px 14px; }
+  }
 </style>
 </head>
 <body>
@@ -479,6 +624,8 @@
 <div id="speed-lines"></div>
 <div id="pack-badge-3d">×1</div>
 <div id="boss-bar"><div id="boss-lbl">ПЫЛЕСОС</div><div id="boss-track"><div id="boss-fill"></div></div></div>
+<div id="tut-card"><div class="tut-top"><span id="tut-step-badge">Шаг 1/4</span><button id="tut-skip-btn" type="button">Пропустить</button></div><div id="tut-text"></div></div>
+<button id="boss-hit-btn" type="button">🐾 БИТЬ ПЫЛЕСОС! (Пробел / Тап)</button>
 <div class="pop-layer" id="pop-layer"></div>
 
 <div id="hud">
@@ -499,6 +646,7 @@
   </div>
 
   <div id="question-wrap">
+    <div id="question-tag">⚡ РЕШИ ПРИМЕР!</div>
     <div id="question-bar"></div>
     <div id="slowmo-track"><div id="slowmo-fill"></div></div>
   </div>
@@ -525,13 +673,14 @@
   <div class="panel">
     <h1 id="ov-title">Саян: Тыгыдык по комнате 3D</h1>
     <div id="ov-reason"></div>
-    <p class="sub" id="ov-sub">Собирай стаю Саянов до x99 через зелёные ворота и решай примеры в уме. Ошибка на вопросе стоит жизнь и 2 котов.</p>
+    <p class="sub" id="ov-sub">Меняй полосы, собирай котов в зелёных воротах и решай короткие примеры.</p>
     <div id="ov-stats">
       <div class="stat-cell"><b id="st-correct">0</b><span>Верные ворота</span></div>
       <div class="stat-cell"><b id="st-wrong">0</b><span>Ошибки</span></div>
       <div class="stat-cell"><b id="st-maxpack">x1</b><span>Макс. стая</span></div>
       <div class="stat-cell"><b id="st-best">0</b><span>Рекорд</span></div>
     </div>
+    <div class="mini-guide"><span>← → полосы</span><span>▲ прыжок</span><span>🟢 +коты</span></div>
     <div class="grade-row" id="grade-row">
       <button class="gbtn active" data-g="1" type="button">Лёгкий</button>
       <button class="gbtn" data-g="2" type="button">Средний</button>
@@ -540,6 +689,7 @@
     </div>
     <button class="action-btn" id="start-btn" type="button">ПОГНАЛИ!</button>
     <button id="share-btn" type="button">📤 Поделиться рекордом</button>
+    <button id="tut-replay-btn" type="button">🎓 Обучение (4 шага)</button>
     <div class="best-line" id="ov-best">Рекорд: 0 · Макс. стая: 1</div>
   </div>
 </div>
@@ -670,6 +820,13 @@
   const ROOM_LEN = 148;
   const MAX_PACK = 99;
   const MAX_VISIBLE_MINIS = 24;
+  const DIFF_CONFIG = {
+    '1': { label: 'Лёгкий',  baseSpeed: 9.2,  maxSpeed: 21, accel: 0.13, quizSlow: 0.52, startLives: 4, minSpawn: 0.94 },
+    '2': { label: 'Средний', baseSpeed: 11.0, maxSpeed: 26, accel: 0.20, quizSlow: 0.62, startLives: 3, minSpawn: 0.78 },
+    '3': { label: 'Сложный', baseSpeed: 12.6, maxSpeed: 31, accel: 0.27, quizSlow: 0.70, startLives: 3, minSpawn: 0.66 },
+    '4': { label: 'Хардкор', baseSpeed: 14.2, maxSpeed: 36, accel: 0.35, quizSlow: 0.76, startLives: 3, minSpawn: 0.56 }
+  };
+  function getDiff() { return DIFF_CONFIG[currentGrade] || DIFF_CONFIG['1']; }
 
   // Deterministic pseudo-random helper for consistent textures
   function mulberry32(a) {
@@ -2323,7 +2480,7 @@
     g.add(vortex);
 
     g.position.set(0, 0, z);
-    const hpMax = Math.max(90, Math.min(260, packCount * 14 + 40));
+    const hpMax = Math.max(70, Math.min(220, packCount * 11 + (currentGrade === '1' ? 28 : 42)));
     g.userData = { type: 'boss', need, hp: hpMax, hpMax, timer: 7.0, active: false, resolved: false, vortex, hitCd: 0 };
     // Clear ALL other entities & any quiz gate IMMEDIATELY so zero overlap happens during boss approach!
     activeQuizGate = null;
@@ -2386,7 +2543,7 @@
   }
 
   // Viral pack multiplier / trap arch gates
-  function spawnAdGateRow(z) {
+  function spawnAdGateRow(z, forcedOpts = null) {
     const group = new THREE.Group();
     group.position.set(0, 0, z);
     const goodPool = [
@@ -2400,22 +2557,24 @@
       { label: '−4', sub: 'ЛОВУШКА', op: 'sub', val: 4 },
       { label: '÷2', sub: 'МИНУС', op: 'div', val: 2 }
     ];
-    const opts = [
+    const opts = forcedOpts ? forcedOpts.slice() : [
       goodPool[Math.floor(Math.random() * goodPool.length)],
       badPool[Math.floor(Math.random() * badPool.length)],
       Math.random() < 0.5
         ? goodPool[Math.floor(Math.random() * goodPool.length)]
         : badPool[Math.floor(Math.random() * badPool.length)]
     ];
-    for (let i = opts.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [opts[i], opts[j]] = [opts[j], opts[i]];
+    if (!forcedOpts) {
+      for (let i = opts.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [opts[i], opts[j]] = [opts[j], opts[i]];
+      }
     }
 
     const panels = [];
     for (let i = 0; i < 3; i++) {
       const o = opts[i];
-      const isGood = o.op === 'add' || o.op === 'mul';
+      const isGood = o.op === 'add' || o.op === 'mul' || o.op === 'mulcap';
       const tex = makeGateTexture(
         o.label,
         o.sub,
@@ -2433,26 +2592,63 @@
     entities.push(group);
   }
 
-  // Math quiz arch gates
-  function spawnQuizGateRow(z) {
-    const q = getQuestion();
+  function makeQuestionSignTexture(text) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#0e1f30';
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.strokeStyle = '#f5b942';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, 502, 118);
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.72)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(14, 14, 484, 100);
+    ctx.fillStyle = '#fff8e1';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const fontSize = text.length > 14 ? 42 : 54;
+    ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
+    ctx.fillText(text, 256, 66);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  // Math quiz arch gates with overhead 3D signboard
+  function spawnQuizGateRow(z, forcedQ = null) {
+    const q = forcedQ || getQuestion();
     const group = new THREE.Group();
     group.position.set(0, 0, z);
     const panels = [];
     for (let i = 0; i < 3; i++) {
       const isRight = i === q.c;
-      const tex = makeGateTexture(String(q.o[i]), 'ВЫБЕРИ', '#396094', '#26436b', '#bdd4f0');
-      const arch = buildGateArch(tex, 0x324b6b, 0xdfd0ba);
+      const tex = makeGateTexture(String(q.o[i]), 'ВЫБЕРИ', '#234a78', '#173152', '#a5f3fc');
+      const arch = buildGateArch(tex, 0x1c3554, 0xd4a856);
       arch.position.set(LANES[i], 0, 0);
       group.add(arch);
       panels.push({ mesh: arch, isRight, text: String(q.o[i]) });
     }
+    const backing = new THREE.Mesh(
+      new THREE.BoxGeometry(7.8, 1.48, 0.12),
+      toonMat({ color: 0xd4a856 })
+    );
+    backing.position.set(0, 3.62, 0.06);
+    group.add(backing);
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.6, 1.35),
+      new THREE.MeshBasicMaterial({ map: makeQuestionSignTexture(q.q) })
+    );
+    sign.position.set(0, 3.62, 0.14);
+    group.add(sign);
+
     group.userData = { type: 'quizgate', q, panels, resolved: false, startZ: z };
     scene.add(group);
     entities.push(group);
     activeQuizGate = group;
     qBar.textContent = q.q;
     qWrap.classList.add('show');
+    playChord([587, 880], 0.12, 0.05);
   }
 
   // Game State
@@ -2463,7 +2659,12 @@
   let playerY = 0;
   let velY = 0;
   let isJumping = false;
-  let speed = 13.5;
+  let speed = DIFF_CONFIG['1'].baseSpeed;
+  let tutDone = localStorage.getItem('sayan_runner_tut_done') === '1';
+  let inTutorial = false;
+  let tutStep = 0;
+  let tutSubDone = false;
+  let tutWait = 0;
   let score = 0;
   let packCount = 1;
   let maxPack = 1;
@@ -2496,6 +2697,10 @@
       wrongGates,
       turboTimer,
       activeBoss: activeBoss ? { hp: Math.round(activeBoss.userData.hp), hpMax: activeBoss.userData.hpMax, timer: Number(activeBoss.userData.timer.toFixed(2)), active: activeBoss.userData.active } : null,
+      inTutorial,
+      tutStep,
+      speed: Number(speed.toFixed(2)),
+      baseSpeed: getDiff().baseSpeed,
       entityCount: entities.length,
       waveCount,
       activeQuiz: activeQuizGate ? {
@@ -2518,6 +2723,12 @@
   const bossBar = document.getElementById('boss-bar');
   const bossLbl = document.getElementById('boss-lbl');
   const bossFill = document.getElementById('boss-fill');
+  const bossHitBtn = document.getElementById('boss-hit-btn');
+  const tutCard = document.getElementById('tut-card');
+  const tutStepBadge = document.getElementById('tut-step-badge');
+  const tutText = document.getElementById('tut-text');
+  const tutSkipBtn = document.getElementById('tut-skip-btn');
+  const tutReplayBtn = document.getElementById('tut-replay-btn');
   let activeBoss = null;
   const elBest = document.getElementById('best');
   const elCombo = document.getElementById('combo');
@@ -2657,19 +2868,79 @@
     activeBoss = null;
     qWrap.classList.remove('show');
     if (bossBar) bossBar.classList.remove('show');
+    if (bossHitBtn) bossHitBtn.classList.remove('show');
   }
 
   function updateHud() {
     elScore.textContent = score;
     elPack.textContent = packCount;
     elLives.textContent = Math.max(0, lives);
-    if (elSpeed) elSpeed.textContent = (speed / 13.5).toFixed(1);
+    if (elSpeed) elSpeed.textContent = (speed / getDiff().baseSpeed).toFixed(1);
     elCombo.textContent = combo;
     elComboPill.style.display = combo > 1 ? 'flex' : 'none';
     elTurbo.style.display = turboTimer > 0 ? 'flex' : 'none';
   }
 
-  function startGame() {
+  function spawnTutStep2Slipper() {
+    spawnSlipper(targetLane, -34);
+  }
+  function spawnTutStep3Gates() {
+    spawnAdGateRow(-44, [
+      { label: '+2', sub: 'СТАЯ', op: 'add', val: 2 },
+      { label: '−2', sub: 'ОПАСНО', op: 'sub', val: 2 },
+      { label: '+3', sub: 'СТАЯ', op: 'add', val: 3 }
+    ]);
+  }
+  function spawnTutStep4Quiz() {
+    spawnQuizGateRow(-44, { q: '2 + 3 = ?', o: ['4', '5', '6'], c: 1 });
+  }
+
+  function startTutorialStep(step) {
+    tutStep = step;
+    tutSubDone = false;
+    tutWait = 0;
+    clearEntities();
+    if (tutCard) tutCard.classList.add('show');
+    if (tutStepBadge) tutStepBadge.textContent = `Шаг ${step}/4`;
+    if (step === 1) {
+      if (tutText) tutText.textContent = 'Перестройся на другую полосу: ← →, A/D или свайп вбок';
+      const lane = targetLane === 1 ? (Math.random() < 0.5 ? 0 : 2) : 1;
+      for (let t = 0; t < 4; t++) spawnTreat(lane, -24 - t * 2.6);
+    } else if (step === 2) {
+      if (tutText) tutText.textContent = 'Прыгни через тапок: Пробел, ↑ или свайп вверх';
+      spawnTutStep2Slipper();
+    } else if (step === 3) {
+      if (tutText) tutText.textContent = 'Заходи в ЗЕЛЁНЫЕ ворота: они растят твою стаю котов!';
+      spawnTutStep3Gates();
+    } else if (step === 4) {
+      if (tutText) tutText.textContent = 'Реши пример сверху и встань на полосу с ответом!';
+      spawnTutStep4Quiz();
+    }
+  }
+
+  function finishTutorial(skipped = false) {
+    inTutorial = false;
+    tutStep = 0;
+    tutSubDone = false;
+    tutWait = 0;
+    tutDone = true;
+    localStorage.setItem('sayan_runner_tut_done', '1');
+    if (tutCard) tutCard.classList.remove('show');
+    clearEntities();
+    const d = getDiff();
+    speed = d.baseSpeed;
+    lives = d.startLives;
+    if (!skipped) packCount = Math.max(2, packCount);
+    if (packCount > maxPack) maxPack = packCount;
+    syncPackVisuals();
+    waveCount = 0;
+    spawnTimer = skipped ? 1.3 : 1.6;
+    updateHud();
+    showToast(skipped ? 'Погнали!' : 'Обучение пройдено! Погнали!');
+    if (!skipped) playSfx('levelup', 0.5);
+  }
+
+  function startGame(forceTutorial = false) {
     clearEntities();
     pauseOverlay.classList.add('hidden');
     pauseBtn.textContent = '⏸';
@@ -2679,34 +2950,51 @@
     playerY = 0;
     velY = 0;
     isJumping = false;
-    speed = 13.5;
+    const d = getDiff();
     score = 0;
     packCount = 1;
     maxPack = 1;
     syncPackVisuals();
-    lives = 3;
+    lives = d.startLives;
     combo = 1;
     correctGates = 0;
     wrongGates = 0;
     lossReason = '';
     turboTimer = 0;
     earPinTimer = 0;
-    spawnTimer = 0.55;
     waveCount = 0;
     shake = 0;
     overlay.classList.add('hidden');
+    overlay.classList.remove('is-over');
     activeBoss = null;
     if (bossBar) bossBar.classList.remove('show');
+    if (bossHitBtn) bossHitBtn.classList.remove('show');
     if (controlsHint) controlsHint.classList.remove('hide-hint');
     if (shareBtn) shareBtn.classList.remove('show');
     invulnTimer = 0;
     sayan.rotation.y = 0;
     sayan.position.set(0, 0, 0);
     setCamReaction('assets/photo_face_closeup.jpg', 'Погнали!');
+    const runTut = forceTutorial === true || !tutDone;
+    if (runTut) {
+      inTutorial = true;
+      speed = 7.6;
+      spawnTimer = 0.6;
+      startTutorialStep(1);
+    } else {
+      inTutorial = false;
+      tutStep = 0;
+      tutSubDone = false;
+      tutWait = 0;
+      if (tutCard) tutCard.classList.remove('show');
+      speed = d.baseSpeed;
+      spawnTimer = 1.25;
+    }
     updateHud();
     last = performance.now();
     beep(440, 0.12, 'triangle', 0.07, 660);
     startBtn.blur();
+    if (tutReplayBtn) tutReplayBtn.blur();
   }
 
   function endGame(reason = 'Закончились жизни') {
@@ -2738,7 +3026,14 @@
     ovBest.textContent = `Лучший рекорд: ${best} · Лучшая стая: x${bestPack}`;
     startBtn.textContent = 'ЕЩЁ РАЗ!';
     overlay.classList.remove('hidden');
+    overlay.classList.add('is-over');
+    inTutorial = false;
+    tutStep = 0;
+    tutSubDone = false;
+    tutWait = 0;
+    if (tutCard) tutCard.classList.remove('show');
     if (bossBar) bossBar.classList.remove('show');
+    if (bossHitBtn) bossHitBtn.classList.remove('show');
     if (controlsHint) controlsHint.classList.add('hide-hint');
     if (shareBtn && state === 'over') shareBtn.classList.add('show');
     qWrap.classList.remove('show');
@@ -2754,6 +3049,12 @@
     if (targetLane !== prev) {
       squash = 0.2;
       beep(320 + targetLane * 60, 0.055, 'sine', 0.045);
+      if (inTutorial && tutStep === 1 && !tutSubDone) {
+        tutSubDone = true;
+        tutWait = 0.85;
+        playChord([523, 659], 0.1, 0.05);
+        showToast('Отлично!');
+      }
     }
   }
 
@@ -2772,10 +3073,16 @@
     if (activeBoss && activeBoss.userData.active) { hitActiveBoss(1.3); }
     if (isJumping) return;
     isJumping = true;
-    velY = 12.8;
+    velY = 13.4;
     squash = -0.25;
     spawnPuff(playerX, 0);
     beep(300, 0.13, 'triangle', 0.065, 620);
+    if (inTutorial && tutStep === 2 && !tutSubDone) {
+      tutSubDone = true;
+      tutWait = 0.9;
+      playChord([523, 659], 0.1, 0.05);
+      showToast('Супер прыжок!');
+    }
   }
 
   window.addEventListener('keydown', e => {
@@ -2807,6 +3114,7 @@
     const dy = e.changedTouches[0].clientY - touchStartY;
     if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) moveLane(dx > 0 ? 1 : -1);
     else if (dy < -28) jump();
+    else if (activeBoss && activeBoss.userData.active && Math.abs(dx) <= 28 && Math.abs(dy) <= 28) hitActiveBoss(1.3);
   }, { passive: true });
 
   document.getElementById('btn-left').addEventListener('click', () => moveLane(-1));
@@ -2815,8 +3123,17 @@
   muteBtn.addEventListener('click', toggleMute);
   pauseBtn.addEventListener('click', togglePause);
   resumeBtn.addEventListener('click', togglePause);
-  restartBtn.addEventListener('click', startGame);
-  startBtn.addEventListener('click', startGame);
+  restartBtn.addEventListener('click', () => startGame(false));
+  startBtn.addEventListener('click', () => startGame(false));
+  if (tutReplayBtn) tutReplayBtn.addEventListener('click', () => startGame(true));
+  if (tutSkipBtn) tutSkipBtn.addEventListener('click', () => finishTutorial(true));
+  if (bossHitBtn) bossHitBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (state === 'play' && activeBoss && activeBoss.userData.active) hitActiveBoss(1.3);
+  });
+  renderer.domElement.addEventListener('pointerdown', () => {
+    if (state === 'play' && activeBoss && activeBoss.userData.active) hitActiveBoss(1.3);
+  });
 
   document.getElementById('grade-row').addEventListener('click', e => {
     const btn = e.target.closest('.gbtn');
@@ -2923,24 +3240,37 @@
       u.legs.forEach(l => l.rotation.x = 0);
       u.aura.material.opacity = 0;
       updateCatExpression(sayan, dt, state === 'over' ? 0.85 : 0);
-      camera.position.lerp(new THREE.Vector3(0, 1.68, 6.35), 0.12);
-      camera.lookAt(0, 0.44, 1.15);
+      const isWide = window.innerWidth > window.innerHeight;
+      camera.position.lerp(new THREE.Vector3(0, isWide ? 1.5 : 1.68, isWide ? 6.6 : 6.35), 0.12);
+      camera.lookAt(0, isWide ? 0.08 : 0.44, 1.15);
       renderer.render(scene, camera);
       return;
     }
 
-    // Slight focus slowdown on active quiz gates
+    // Tutorial timed transition between steps
+    if (inTutorial && tutSubDone) {
+      tutWait -= dt;
+      if (tutWait <= 0) {
+        if (tutStep < 4) startTutorialStep(tutStep + 1);
+        else finishTutorial(false);
+      }
+    }
+
+    // Calm difficulty-linked focus slowdown on active quiz gates
+    const diffCfg = getDiff();
     let focusFactor = 1.0;
     if (activeQuizGate && !activeQuizGate.userData.resolved) {
       const dist = Math.max(0, -activeQuizGate.position.z);
       const frac = Math.min(1, dist / Math.abs(activeQuizGate.userData.startZ));
       slowmoFill.style.transform = `scaleX(${frac})`;
-      focusFactor = 0.78;
+      focusFactor = inTutorial ? 0.48 : diffCfg.quizSlow;
     }
 
     const boost = turboTimer > 0 ? 1.32 : 1.0;
     const effSpeed = (activeBoss && activeBoss.userData.active) ? 3.2 : (speed * boost * focusFactor);
-    speed = Math.min(36, speed + dt * (0.42 + waveCount * 0.015));
+    if (!inTutorial && !activeBoss) {
+      speed = Math.min(diffCfg.maxSpeed, speed + dt * (diffCfg.accel + Math.min(0.12, waveCount * 0.006)));
+    }
 
     if (invulnTimer > 0) {
       invulnTimer = Math.max(0, invulnTimer - dt);
@@ -2989,7 +3319,7 @@
 
     // Jump physics + landing squash & stretch
     if (isJumping) {
-      velY -= 32 * dt;
+      velY -= 29 * dt;
       playerY += velY * dt;
       if (playerY <= 0) {
         playerY = 0; velY = 0; isJumping = false;
@@ -3060,7 +3390,7 @@
 
     // Spawn waves
     spawnTimer -= dt;
-    if (spawnTimer <= 0 && !activeQuizGate && !activeBoss) {
+    if (!inTutorial && spawnTimer <= 0 && !activeQuizGate && !activeBoss) {
       waveCount++;
       if (waveCount % 8 === 0) {
         spawnVacuumBoss(-52);
@@ -3074,27 +3404,32 @@
         spawnTimer = 2.0;
       } else if (waveCount % 5 === 0) {
         spawnQuizGateRow(-48);
-        spawnTimer = 2.4;
+        spawnTimer = 2.5;
       } else if (waveCount % 3 === 0) {
         spawnAdGateRow(-46);
-        spawnTimer = 1.9;
+        spawnTimer = 2.0;
       } else {
         const safeLane = Math.floor(Math.random() * 3);
-        const obstacleCount = speed > 16.5 && Math.random() < 0.55 ? 2 : 1;
+        const obstacleCount = (waveCount >= 6 && speed > diffCfg.baseSpeed + 3.0 && Math.random() < 0.5) ? 2 : 1;
         const blocked = [0, 1, 2].filter(l => l !== safeLane);
         if (blocked.length > 1 && Math.random() < 0.5) blocked.reverse();
         blocked.slice(0, obstacleCount).forEach(l => {
           const r = Math.random();
-          if (r < 0.36) spawnSlipper(l, -48);
-          else if (r < 0.72) spawnBox(l, -48);
-          else spawnLaser(l, -48);
+          if (waveCount < 3) {
+            if (r < 0.55) spawnSlipper(l, -48);
+            else spawnBox(l, -48);
+          } else {
+            if (r < 0.36) spawnSlipper(l, -48);
+            else if (r < 0.72) spawnBox(l, -48);
+            else spawnLaser(l, -48);
+          }
         });
         for (let t = 0; t < 3; t++) spawnTreat(safeLane, -46 - t * 2.5);
-        spawnTimer = Math.max(0.56, 1.28 - speed * 0.02);
+        spawnTimer = Math.max(diffCfg.minSpawn, 1.72 - speed * 0.03);
       }
     }
 
-    if (Math.random() < dt * 7) {
+    if (!inTutorial && Math.random() < dt * 7) {
       score += 1 * Math.min(10, Math.max(1, packCount)) * combo;
       updateHud();
     }
@@ -3142,6 +3477,7 @@
             }
           }
           if (bossBar) bossBar.classList.add('show');
+          if (bossHitBtn) bossHitBtn.classList.add('show');
         }
         if (bd.active) {
           // Hold boss in front of the player, sweep left-right & spin suction vortex!
@@ -3155,7 +3491,7 @@
             bd.vortex.material.opacity = Math.max(0, 1 - ((time * 3) % 1));
           }
           // Continuous suction pull toward the vacuum center lane!
-          playerX += (e.position.x - playerX) * Math.min(1, dt * 0.72);
+          playerX += (e.position.x - playerX) * Math.min(1, dt * 0.45);
           sayan.position.x = playerX;
           // Your pack chips down the boss automatically, faster with bigger pack + Space taps!
           bd.hp -= dt * (Math.min(18, packCount) * 0.9 + 3.5);
@@ -3167,6 +3503,7 @@
             bd.resolved = true;
             activeBoss = null;
             if (bossBar) bossBar.classList.remove('show');
+            if (bossHitBtn) bossHitBtn.classList.remove('show');
             const spent = Math.max(2, Math.ceil(bd.need * 0.55));
             packCount = Math.max(1, packCount - spent);
             syncPackVisuals();
@@ -3183,6 +3520,7 @@
             bd.resolved = true;
             activeBoss = null;
             if (bossBar) bossBar.classList.remove('show');
+            if (bossHitBtn) bossHitBtn.classList.remove('show');
             lives = Math.max(0, lives - 1);
             invulnTimer = 1.25;
             spawnTimer = 2.0;
@@ -3198,10 +3536,19 @@
           }
         }
       } else if (e.userData.type === 'slipper' || e.userData.type === 'box' || e.userData.type === 'laser') {
-        const jumpClear = e.userData.type === 'slipper' ? playerY > 0.6 : playerY > 1.12;
+        const jumpClear = e.userData.type === 'slipper' ? playerY > 0.56 : (e.userData.type === 'laser' ? playerY > 0.55 : playerY > 1.05);
         if (!e.userData.hit && invulnTimer <= 0 && Math.abs(e.position.z) < 0.88 && Math.abs(e.position.x - playerX) < 0.92 && !jumpClear) {
           e.userData.hit = true;
-          if (turboTimer > 0) {
+          if (inTutorial) {
+            if (tutStep === 2 && !tutSubDone) {
+              showToast('Попробуй нажать Пробел или свайп вверх!', true);
+              beep(240, 0.16, 'triangle', 0.06, 180);
+              scene.remove(e);
+              entities.splice(i, 1);
+              spawnTutStep2Slipper();
+              continue;
+            }
+          } else if (turboTimer > 0) {
             score += 30 * packCount;
             spawnBurst(e.position.x, 0.6, 0, 0xf2b544, 12);
             showToast('Разнёс в тыгыдыке!');
@@ -3220,7 +3567,7 @@
             beep(180, 0.22, 'sawtooth', 0.075, 95);
             updateHud();
             if (lives <= 0) {
-              endGame(e.userData.type === 'slipper' ? 'Столкновение с тапком' : 'Столкновение с коробкой');
+              endGame(e.userData.type === 'slipper' ? 'Столкновение с тапком' : (e.userData.type === 'laser' ? 'Задел красный лазер' : 'Столкновение с коробкой'));
               return;
             }
           }
@@ -3245,6 +3592,18 @@
             showToast(`${p.label}! Стая: x${packCount} (было x${prev})`);
             setCamReaction('assets/secret_1.jpg', 'МОЩЬ!');
             playChord([523, 659, 784], 0.14, 0.055);
+            if (inTutorial && tutStep === 3 && !tutSubDone) {
+              tutSubDone = true;
+              tutWait = 1.0;
+              showToast('Стая выросла! Отлично!');
+            }
+          } else if (inTutorial && tutStep === 3) {
+            packCount = prev;
+            syncPackVisuals();
+            spawnBurst(LANES[targetLane], 1.2, 0, 0xb24150, 12);
+            showToast('Выбирай зелёные ворота!', true);
+            beep(220, 0.18, 'triangle', 0.06, 150);
+            spawnTutStep3Gates();
           } else {
             combo = 1;
             earPinTimer = 0.85;
@@ -3269,19 +3628,42 @@
         const panel = e.userData.panels[targetLane];
         qWrap.classList.remove('show');
         if (panel && panel.isRight) {
-          correctGates++;
-          combo = Math.min(4, combo + 1);
-          packCount = Math.min(MAX_PACK, packCount + 1);
-          if (packCount > maxPack) maxPack = packCount;
-          syncPackVisuals();
-          turboTimer = 2.6;
-          score += 60 * combo;
-          spawnBurst(LANES[targetLane], 1.2, 0, 0x3b8c60, 18);
-          spawnPopup(LANES[targetLane], 2.2, 0, `+${60 * combo}`);
-          showToast(`Верно! Комбо x${combo}, +1 кот и Тыгыдык!`);
-          setCamReaction('assets/secret_1.jpg', 'ГЕНИЙ!', 'assets/secret_1.mp4');
-          playSfx('zoomies', 0.45);
-          playChord([523, 659, 784, 1046], 0.14, 0.05);
+          if (inTutorial && tutStep === 4) {
+            tutSubDone = true;
+            tutWait = 0.85;
+            packCount = Math.min(MAX_PACK, packCount + 1);
+            if (packCount > maxPack) maxPack = packCount;
+            syncPackVisuals();
+            turboTimer = 2.0;
+            spawnBurst(LANES[targetLane], 1.2, 0, 0x3b8c60, 22);
+            spawnPopup(LANES[targetLane], 2.2, 0, 'ВЕРНО!');
+            showToast('Обучение пройдено! Погнали!');
+            setCamReaction('assets/secret_1.jpg', 'ГЕНИЙ!', 'assets/secret_1.mp4');
+            playChord([523, 659, 784, 1046], 0.14, 0.05);
+          } else {
+            correctGates++;
+            combo = Math.min(4, combo + 1);
+            packCount = Math.min(MAX_PACK, packCount + 1);
+            if (packCount > maxPack) maxPack = packCount;
+            syncPackVisuals();
+            turboTimer = 2.6;
+            score += 60 * combo;
+            spawnBurst(LANES[targetLane], 1.2, 0, 0x3b8c60, 18);
+            spawnPopup(LANES[targetLane], 2.2, 0, `+${60 * combo}`);
+            showToast(`Верно! Комбо x${combo}, +1 кот и Тыгыдык!`);
+            setCamReaction('assets/secret_1.jpg', 'ГЕНИЙ!', 'assets/secret_1.mp4');
+            playSfx('zoomies', 0.45);
+            playChord([523, 659, 784, 1046], 0.14, 0.05);
+          }
+        } else if (inTutorial && tutStep === 4) {
+          const rightAns = e.userData.q.o[e.userData.q.c];
+          spawnBurst(LANES[targetLane], 1.2, 0, 0xb24150, 14);
+          showToast(`Ответ ${rightAns}! Попробуй ещё раз`, true);
+          beep(220, 0.18, 'triangle', 0.06, 150);
+          activeQuizGate = null;
+          spawnTutStep4Quiz();
+          updateHud();
+          continue;
         } else {
           wrongGates++;
           combo = 1;
@@ -3306,6 +3688,36 @@
         updateHud();
       }
 
+      if (inTutorial && !tutSubDone && e.position.z > 6) {
+        if (tutStep === 1 && e.userData.type === 'treat') {
+          scene.remove(e);
+          entities.splice(i, 1);
+          if (!entities.some(x => x.userData.type === 'treat')) {
+            const lane = targetLane === 1 ? 0 : 1;
+            for (let t = 0; t < 4; t++) spawnTreat(lane, -24 - t * 2.6);
+          }
+          continue;
+        }
+        if (tutStep === 2 && e.userData.type === 'slipper') {
+          scene.remove(e);
+          entities.splice(i, 1);
+          spawnTutStep2Slipper();
+          continue;
+        }
+        if (tutStep === 3 && e.userData.type === 'adgate' && !e.userData.resolved) {
+          scene.remove(e);
+          entities.splice(i, 1);
+          spawnTutStep3Gates();
+          continue;
+        }
+        if (tutStep === 4 && e.userData.type === 'quizgate' && !e.userData.resolved) {
+          if (e === activeQuizGate) { activeQuizGate = null; }
+          scene.remove(e);
+          entities.splice(i, 1);
+          spawnTutStep4Quiz();
+          continue;
+        }
+      }
       if (e.position.z > 12) {
         if (e === activeQuizGate) { activeQuizGate = null; qWrap.classList.remove('show'); }
         scene.remove(e);
