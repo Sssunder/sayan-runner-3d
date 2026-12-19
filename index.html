@@ -2325,9 +2325,17 @@
     g.position.set(0, 0, z);
     const hpMax = Math.max(90, Math.min(260, packCount * 14 + 40));
     g.userData = { type: 'boss', need, hp: hpMax, hpMax, timer: 7.0, active: false, resolved: false, vortex, hitCd: 0 };
+    // Clear ALL other entities & any quiz gate IMMEDIATELY so zero overlap happens during boss approach!
+    activeQuizGate = null;
+    if (typeof qWrap !== 'undefined' && qWrap) qWrap.classList.remove('show');
+    for (let j = entities.length - 1; j >= 0; j--) {
+      scene.remove(entities[j]);
+    }
+    entities = [];
+    activeBoss = g;
     scene.add(g);
     entities.push(g);
-    showToast(`ПЫЛЕСОС! Жми ПРОБЕЛ / тапай!`, true);
+    showToast(`ПЫЛЕСОС! Приготовься жать ПРОБЕЛ!`, true);
     playSfx('meow2', 0.45);
   }
 
@@ -2646,7 +2654,9 @@
     entities.forEach(e => scene.remove(e));
     entities = [];
     activeQuizGate = null;
+    activeBoss = null;
     qWrap.classList.remove('show');
+    if (bossBar) bossBar.classList.remove('show');
   }
 
   function updateHud() {
@@ -2929,7 +2939,7 @@
     }
 
     const boost = turboTimer > 0 ? 1.32 : 1.0;
-    const effSpeed = speed * boost * focusFactor;
+    const effSpeed = (activeBoss && activeBoss.userData.active) ? 3.2 : (speed * boost * focusFactor);
     speed = Math.min(36, speed + dt * (0.42 + waveCount * 0.015));
 
     if (invulnTimer > 0) {
@@ -3125,7 +3135,7 @@
           qWrap.classList.remove('show');
           for (let j = entities.length - 1; j >= 0; j--) {
             const other = entities[j];
-            if (other !== e && other.position.z > -38) {
+            if (other !== e) {
               scene.remove(other);
               entities.splice(j, 1);
               if (j < i) i--;
