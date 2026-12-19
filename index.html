@@ -424,47 +424,38 @@
 
   .cam-wrap {
     position: fixed !important;
-    right: 16px !important;
-    bottom: 84px !important;
-    z-index: 16 !important;
-    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
-  }
-  .cam-wrap.reacting {
-    transform: scale(1.16) !important;
-  }
-  #cam-img, #cam-video {
-    width: 100px !important;
-    height: 100px !important;
-    border-width: 3.5px !important;
-  }
-  .cam-wrap.reacting #cam-img, .cam-wrap.reacting #cam-video {
-    box-shadow: 0 0 28px rgba(34, 211, 238, 0.92), 0 0 0 4px rgba(212, 168, 86, 0.72) !important;
-  }
-  @media (max-width: 600px) {
-    .cam-wrap { right: 12px !important; bottom: 78px !important; }
-    #cam-img, #cam-video { width: 82px !important; height: 82px !important; }
-  }
-
-  .cam-wrap {
-    position: fixed !important;
     top: 60px !important;
-    right: 16px !important;
+    right: 18px !important;
     bottom: auto !important;
     z-index: 16 !important;
     align-items: center !important;
+    transform-origin: top right !important;
     transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
   .cam-wrap.reacting {
-    transform: scale(1.24) !important;
+    transform: scale(1.32) !important;
+    transform-origin: top right !important;
+  }
+  .cam-badge {
+    font-size: 12px !important;
+    padding: 3px 11px !important;
+    font-weight: 900 !important;
+    background: #d4a856 !important;
+    color: #161006 !important;
   }
   #cam-img, #cam-video {
-    width: 82px !important;
-    height: 82px !important;
-    border-width: 3px !important;
+    width: 118px !important;
+    height: 118px !important;
+    border-width: 3.5px !important;
+  }
+  .cam-wrap.reacting #cam-img, .cam-wrap.reacting #cam-video {
+    box-shadow: 0 0 36px rgba(34, 211, 238, 0.95), 0 0 0 5px rgba(245, 185, 66, 0.85) !important;
   }
   @media (max-width: 600px) {
     .cam-wrap { top: 58px !important; right: 10px !important; }
-    #cam-img, #cam-video { width: 68px !important; height: 68px !important; }
+    .cam-wrap.reacting { transform: scale(1.26) !important; transform-origin: top right !important; }
+    #cam-img, #cam-video { width: 96px !important; height: 96px !important; }
+    .cam-badge { font-size: 11px !important; padding: 2px 9px !important; }
   }
   .stat-cell, .stat-card, .summary-item, .finish-grid > div {
     background: rgba(18, 35, 50, 0.92) !important;
@@ -584,37 +575,9 @@
     line-height: 1.32;
   }
 
-  #boss-hit-btn {
-    position: fixed;
-    left: 50%;
-    bottom: 74px;
-    transform: translateX(-50%);
-    z-index: 18;
-    display: none;
-    padding: 12px 22px;
-    border-radius: 999px;
-    border: 2px solid #a5f3fc;
-    background: linear-gradient(90deg, #0891b2, #22d3ee, #f5b942);
-    color: #091722;
-    font-size: 15px;
-    font-weight: 900;
-    letter-spacing: 0.02em;
-    box-shadow: 0 8px 26px rgba(34, 211, 238, 0.55), 0 0 0 3px rgba(212, 168, 86, 0.45);
-    cursor: pointer;
-    pointer-events: auto;
-    white-space: nowrap;
-    animation: bossPulse 0.55s ease-in-out infinite alternate;
-  }
-  #boss-hit-btn.show { display: block; }
-  #boss-hit-btn:active { transform: translateX(-50%) scale(0.95); }
-  @keyframes bossPulse {
-    from { box-shadow: 0 8px 22px rgba(34, 211, 238, 0.45), 0 0 0 2px rgba(212, 168, 86, 0.4); }
-    to { box-shadow: 0 10px 32px rgba(34, 211, 238, 0.8), 0 0 0 5px rgba(245, 185, 66, 0.65); }
-  }
   @media (max-width: 600px) {
     #tut-card { bottom: 76px; padding: 9px 12px; }
     #tut-text { font-size: 13px; }
-    #boss-hit-btn { font-size: 13px; padding: 10px 18px; bottom: 74px; }
     #overlay .panel { padding: 13px 14px; }
   }
 </style>
@@ -625,7 +588,6 @@
 <div id="pack-badge-3d">×1</div>
 <div id="boss-bar"><div id="boss-lbl">ПЫЛЕСОС</div><div id="boss-track"><div id="boss-fill"></div></div></div>
 <div id="tut-card"><div class="tut-top"><span id="tut-step-badge">Шаг 1/4</span><button id="tut-skip-btn" type="button">Пропустить</button></div><div id="tut-text"></div></div>
-<button id="boss-hit-btn" type="button">🐾 БИТЬ ПЫЛЕСОС! (Пробел / Тап)</button>
 <div class="pop-layer" id="pop-layer"></div>
 
 <div id="hud">
@@ -658,7 +620,7 @@
     <div class="cam-wrap">
       <span class="cam-badge" id="cam-label">Саян Live</span>
       <img id="cam-img" src="assets/photo_face_closeup.jpg" alt="Саян">
-      <video id="cam-video" playsinline muted loop preload="none"></video>
+      <video id="cam-video" playsinline muted loop preload="auto" poster="assets/secret_1.jpg"></video>
     </div>
   </div>
 </div>
@@ -2442,57 +2404,201 @@
     entities.push(g);
   }
 
+  let bossBolts = [];
+
+  function pickBossLanes(bd, avoidPlayer = false) {
+    const prevAtk = bd.attackLane;
+    const atkChoices = [0, 1, 2].filter(l => l !== prevAtk && (!avoidPlayer || l !== targetLane));
+    const pool = atkChoices.length ? atkChoices : [0, 1, 2].filter(l => l !== prevAtk);
+    bd.attackLane = pool[Math.floor(Math.random() * pool.length)];
+    const dangerChoices = [0, 1, 2].filter(l => l !== bd.attackLane);
+    if (dangerChoices.includes(targetLane) && Math.random() < 0.5) {
+      bd.dangerLane = targetLane;
+    } else {
+      bd.dangerLane = dangerChoices[Math.floor(Math.random() * dangerChoices.length)];
+    }
+    if (bd.dangerStrip) bd.dangerStrip.position.x = LANES[bd.dangerLane];
+    if (bd.dangerBorder) bd.dangerBorder.position.x = LANES[bd.dangerLane];
+    if (bd.attackStrip) bd.attackStrip.position.x = LANES[bd.attackLane];
+    if (bd.attackPad) bd.attackPad.position.x = LANES[bd.attackLane];
+    if (bd.attackSign) bd.attackSign.position.x = LANES[bd.attackLane];
+    bd.roundTimer = bd.roundDuration;
+    bd.slamCooldown = 0.35;
+  }
+
+  function spawnBossBolts(fromX, fromY, toX, toY, toZ) {
+    for (let b = 0; b < 3; b++) {
+      const bolt = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22 - b * 0.03, 10, 8),
+        new THREE.MeshBasicMaterial({ color: b === 0 ? 0x67e8f9 : 0xfde68a })
+      );
+      bolt.position.set(fromX + (b - 1) * 0.32, fromY + 0.65, 0);
+      bolt.userData = {
+        startX: bolt.position.x,
+        startY: bolt.position.y,
+        toX,
+        toY,
+        toZ,
+        t: 0,
+        dur: 0.22 + b * 0.04
+      };
+      scene.add(bolt);
+      bossBolts.push(bolt);
+    }
+  }
+
   function spawnVacuumBoss(z) {
-    const need = Math.min(48, Math.max(4, Math.floor(packCount * 0.85) + 2));
+    const need = Math.min(6, Math.max(1, Math.floor(packCount * 0.35)));
     const g = new THREE.Group();
+
+    // Sleek angry Robot Vacuum body
     const body = new THREE.Mesh(
-      new THREE.CylinderGeometry(2.7, 2.85, 0.85, 18),
+      new THREE.CylinderGeometry(2.35, 2.55, 0.72, 20),
       toonMat({ color: 0x1e293b })
     );
-    body.position.y = 0.45;
+    body.position.y = 0.38;
     g.add(body);
+
+    // Brushed-brass top dome lid
+    const lid = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.15, 1.25, 0.16, 16),
+      toonMat({ color: 0xd4a856 })
+    );
+    lid.position.y = 0.8;
+    g.add(lid);
+
+    // Glowing crimson LED bumper ring
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(2.72, 0.1, 8, 24),
+      new THREE.TorusGeometry(2.42, 0.085, 8, 24),
       new THREE.MeshBasicMaterial({ color: 0xf43f5e })
     );
     ring.rotation.x = Math.PI / 2;
-    ring.position.y = 0.86;
+    ring.position.y = 0.74;
     g.add(ring);
-    const eye = new THREE.Mesh(
-      new THREE.BoxGeometry(1.4, 0.22, 0.2),
-      new THREE.MeshBasicMaterial({ color: 0xef4444 })
-    );
-    eye.position.set(0, 0.55, 2.65);
-    g.add(eye);
-    const tex = makeGateTexture('БОСС', `НУЖНО ×${need}`, 'rgba(159, 18, 57, 0.94)', '#fda4af');
-    const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.4, 1.8),
-      new THREE.MeshBasicMaterial({ map: tex, transparent: true })
-    );
-    sign.position.set(0, 2.05, 0);
-    g.add(sign);
-    // Spinning suction vortex rings around the vacuum boss
-    const vortex = new THREE.Mesh(
-      new THREE.TorusGeometry(1.75, 0.09, 8, 20),
-      new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.78 })
-    );
-    vortex.position.set(0, 0.9, 3.2);
-    g.add(vortex);
 
+    // Angry slanted red front eyes/visor
+    const visor = new THREE.Mesh(
+      new THREE.BoxGeometry(1.6, 0.36, 0.18),
+      new THREE.MeshBasicMaterial({ color: 0x0f172a })
+    );
+    visor.position.set(0, 0.44, 2.38);
+    g.add(visor);
+    [-0.42, 0.42].forEach(ex => {
+      const eye = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.14, 0.12),
+        new THREE.MeshBasicMaterial({ color: 0xff4d6d })
+      );
+      eye.position.set(ex, 0.46, 2.48);
+      eye.rotation.z = ex < 0 ? -0.32 : 0.32;
+      g.add(eye);
+    });
+
+    // Two spinning side brushes
+    function makeBrush(px) {
+      const bg = new THREE.Group();
+      bg.position.set(px, 0.12, 1.15);
+      for (let k = 0; k < 3; k++) {
+        const bristle = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, 0.05, 0.09),
+          new THREE.MeshBasicMaterial({ color: 0xf5b942 })
+        );
+        bristle.rotation.y = (k * Math.PI) / 3;
+        bg.add(bristle);
+      }
+      return bg;
+    }
+    const brushL = makeBrush(-2.35);
+    const brushR = makeBrush(2.35);
+    g.add(brushL);
+    g.add(brushR);
+
+    // 3D Arena Telegraph Strips (added to scene, removed when boss ends or clearEntities)
+    const bossArena = new THREE.Group();
+    bossArena.visible = false;
+
+    const dangerStrip = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.25, 14.5),
+      new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.48 })
+    );
+    dangerStrip.rotation.x = -Math.PI / 2;
+    dangerStrip.position.set(LANES[1], 0.04, -4.5);
+    bossArena.add(dangerStrip);
+
+    const dangerBorder = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.45, 14.7),
+      new THREE.MeshBasicMaterial({ color: 0xffccd5, transparent: true, opacity: 0.35 })
+    );
+    dangerBorder.rotation.x = -Math.PI / 2;
+    dangerBorder.position.set(LANES[1], 0.032, -4.5);
+    bossArena.add(dangerBorder);
+
+    const attackStrip = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.25, 14.5),
+      new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.55 })
+    );
+    attackStrip.rotation.x = -Math.PI / 2;
+    attackStrip.position.set(LANES[0], 0.045, -4.5);
+    bossArena.add(attackStrip);
+
+    const attackPad = new THREE.Mesh(
+      new THREE.TorusGeometry(0.95, 0.11, 8, 20),
+      new THREE.MeshBasicMaterial({ color: 0x67e8f9 })
+    );
+    attackPad.rotation.x = Math.PI / 2;
+    attackPad.position.set(LANES[0], 0.22, -1.2);
+    bossArena.add(attackPad);
+
+    const signTex = makeGateTexture('⚡', 'ВСТАНЬ!', 'rgba(8,145,178,0.92)', '#0e7490', '#a5f3fc');
+    const attackSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.0, 1.35),
+      new THREE.MeshBasicMaterial({ map: signTex, transparent: true })
+    );
+    attackSign.position.set(LANES[0], 1.25, -3.8);
+    bossArena.add(attackSign);
+
+    scene.add(bossArena);
+
+    const roundDuration = currentGrade === '1' ? 2.6 : (currentGrade === '2' ? 2.25 : 1.95);
     g.position.set(0, 0, z);
-    const hpMax = Math.max(70, Math.min(220, packCount * 11 + (currentGrade === '1' ? 28 : 42)));
-    g.userData = { type: 'boss', need, hp: hpMax, hpMax, timer: 7.0, active: false, resolved: false, vortex, hitCd: 0 };
-    // Clear ALL other entities & any quiz gate IMMEDIATELY so zero overlap happens during boss approach!
+    g.userData = {
+      type: 'boss',
+      need,
+      hp: 3,
+      hpMax: 3,
+      active: false,
+      resolved: false,
+      roundTimer: roundDuration,
+      roundDuration,
+      slamCooldown: 0.45,
+      dangerLane: 1,
+      attackLane: 0,
+      roundsLeft: 6,
+      brushL,
+      brushR,
+      bossArena,
+      dangerStrip,
+      dangerBorder,
+      attackStrip,
+      attackPad,
+      attackSign,
+      flashTimer: 0,
+      recoilZ: 0
+    };
+
+    // Clear ALL other entities & any quiz gate immediately for clean focus
     activeQuizGate = null;
     if (typeof qWrap !== 'undefined' && qWrap) qWrap.classList.remove('show');
     for (let j = entities.length - 1; j >= 0; j--) {
+      if (entities[j].userData && entities[j].userData.bossArena) {
+        scene.remove(entities[j].userData.bossArena);
+      }
       scene.remove(entities[j]);
     }
     entities = [];
     activeBoss = g;
     scene.add(g);
     entities.push(g);
-    showToast(`ПЫЛЕСОС! Приготовься жать ПРОБЕЛ!`, true);
+    showToast('ПЫЛЕСОС! Уходи от красного, бей с синего!', true);
     playSfx('meow2', 0.45);
   }
 
@@ -2696,7 +2802,7 @@
       correctGates,
       wrongGates,
       turboTimer,
-      activeBoss: activeBoss ? { hp: Math.round(activeBoss.userData.hp), hpMax: activeBoss.userData.hpMax, timer: Number(activeBoss.userData.timer.toFixed(2)), active: activeBoss.userData.active } : null,
+      activeBoss: activeBoss ? { hp: activeBoss.userData.hp, hpMax: activeBoss.userData.hpMax, roundTimer: Number(activeBoss.userData.roundTimer.toFixed(2)), active: activeBoss.userData.active, attackLane: activeBoss.userData.attackLane, dangerLane: activeBoss.userData.dangerLane } : null,
       inTutorial,
       tutStep,
       speed: Number(speed.toFixed(2)),
@@ -2723,7 +2829,6 @@
   const bossBar = document.getElementById('boss-bar');
   const bossLbl = document.getElementById('boss-lbl');
   const bossFill = document.getElementById('boss-fill');
-  const bossHitBtn = document.getElementById('boss-hit-btn');
   const tutCard = document.getElementById('tut-card');
   const tutStepBadge = document.getElementById('tut-step-badge');
   const tutText = document.getElementById('tut-text');
@@ -2801,18 +2906,30 @@
   let camVidTimer = null;
   function setCamReaction(src, label, mp4 = null) {
     camLabel.textContent = label;
+    camImg.src = src;
     if (mp4 && camVideo) {
+      camVideo.poster = src;
+      const showLoadedVideo = () => {
+        if (camVideo.dataset.src === mp4 && camVideo.readyState >= 2 && !camVideo.paused) {
+          camImg.classList.add('hide-cam');
+          camVideo.classList.add('show');
+        }
+      };
       if (camVideo.dataset.src !== mp4) {
+        camVideo.classList.remove('show');
+        camImg.classList.remove('hide-cam');
         camVideo.src = mp4;
         camVideo.dataset.src = mp4;
       }
-      camImg.classList.add('hide-cam');
-      camVideo.classList.add('show');
-      camVideo.play().catch(() => {
-        camVideo.classList.remove('show');
-        camImg.classList.remove('hide-cam');
-        camImg.src = src;
-      });
+      camVideo.onloadeddata = showLoadedVideo;
+      camVideo.onplaying = showLoadedVideo;
+      const pr = camVideo.play();
+      if (pr && pr.then) {
+        pr.then(showLoadedVideo).catch(() => {
+          camVideo.classList.remove('show');
+          camImg.classList.remove('hide-cam');
+        });
+      }
       clearTimeout(camVidTimer);
       camVidTimer = setTimeout(() => {
         camVideo.pause();
@@ -2822,7 +2939,6 @@
     } else {
       if (camVideo) { camVideo.pause(); camVideo.classList.remove('show'); }
       camImg.classList.remove('hide-cam');
-      camImg.src = src;
     }
     camImg.classList.add('bounce');
     if (camImg.parentElement) { camImg.parentElement.classList.add('reacting'); clearTimeout(window.__camReactT); window.__camReactT = setTimeout(() => camImg.parentElement.classList.remove('reacting'), mp4 ? 2900 : 1200); }
@@ -2862,13 +2978,17 @@
   if (shareBtn) shareBtn.addEventListener('click', downloadScoreCard);
 
   function clearEntities() {
-    entities.forEach(e => scene.remove(e));
+    entities.forEach(e => {
+      if (e.userData && e.userData.bossArena) scene.remove(e.userData.bossArena);
+      scene.remove(e);
+    });
     entities = [];
+    bossBolts.forEach(b => scene.remove(b));
+    bossBolts = [];
     activeQuizGate = null;
     activeBoss = null;
     qWrap.classList.remove('show');
     if (bossBar) bossBar.classList.remove('show');
-    if (bossHitBtn) bossHitBtn.classList.remove('show');
   }
 
   function updateHud() {
@@ -2968,14 +3088,14 @@
     overlay.classList.remove('is-over');
     activeBoss = null;
     if (bossBar) bossBar.classList.remove('show');
-    if (bossHitBtn) bossHitBtn.classList.remove('show');
     if (controlsHint) controlsHint.classList.remove('hide-hint');
     if (shareBtn) shareBtn.classList.remove('show');
     invulnTimer = 0;
     sayan.rotation.y = 0;
     sayan.position.set(0, 0, 0);
     setCamReaction('assets/photo_face_closeup.jpg', 'Погнали!');
-    const runTut = forceTutorial === true || !tutDone;
+    const testBoss = new URLSearchParams(window.location.search).get('testBoss') === '1';
+    const runTut = !testBoss && (forceTutorial === true || !tutDone);
     if (runTut) {
       inTutorial = true;
       speed = 7.6;
@@ -2988,7 +3108,12 @@
       tutWait = 0;
       if (tutCard) tutCard.classList.remove('show');
       speed = d.baseSpeed;
-      spawnTimer = 1.25;
+      if (testBoss) {
+        waveCount = 7;
+        spawnTimer = 0.4;
+      } else {
+        spawnTimer = 1.25;
+      }
     }
     updateHud();
     last = performance.now();
@@ -3033,7 +3158,6 @@
     tutWait = 0;
     if (tutCard) tutCard.classList.remove('show');
     if (bossBar) bossBar.classList.remove('show');
-    if (bossHitBtn) bossHitBtn.classList.remove('show');
     if (controlsHint) controlsHint.classList.add('hide-hint');
     if (shareBtn && state === 'over') shareBtn.classList.add('show');
     qWrap.classList.remove('show');
@@ -3058,19 +3182,8 @@
     }
   }
 
-  function hitActiveBoss(bonus = 1) {
-    if (!activeBoss || activeBoss.userData.resolved) return;
-    const dmg = Math.max(4, Math.min(20, packCount * 1.4)) * bonus;
-    activeBoss.userData.hp -= dmg;
-    activeBoss.position.z -= 0.45;
-    spawnBurst(activeBoss.position.x, 1.0, activeBoss.position.z + 1.5, 0x22d3ee, 6);
-    shake = Math.max(shake, 0.16);
-    beep(420, 0.05, 'triangle', 0.05, 620);
-  }
-
   function jump() {
     if (state !== 'play') return;
-    if (activeBoss && activeBoss.userData.active) { hitActiveBoss(1.3); }
     if (isJumping) return;
     isJumping = true;
     velY = 13.4;
@@ -3114,7 +3227,6 @@
     const dy = e.changedTouches[0].clientY - touchStartY;
     if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) moveLane(dx > 0 ? 1 : -1);
     else if (dy < -28) jump();
-    else if (activeBoss && activeBoss.userData.active && Math.abs(dx) <= 28 && Math.abs(dy) <= 28) hitActiveBoss(1.3);
   }, { passive: true });
 
   document.getElementById('btn-left').addEventListener('click', () => moveLane(-1));
@@ -3127,13 +3239,6 @@
   startBtn.addEventListener('click', () => startGame(false));
   if (tutReplayBtn) tutReplayBtn.addEventListener('click', () => startGame(true));
   if (tutSkipBtn) tutSkipBtn.addEventListener('click', () => finishTutorial(true));
-  if (bossHitBtn) bossHitBtn.addEventListener('click', e => {
-    e.stopPropagation();
-    if (state === 'play' && activeBoss && activeBoss.userData.active) hitActiveBoss(1.3);
-  });
-  renderer.domElement.addEventListener('pointerdown', () => {
-    if (state === 'play' && activeBoss && activeBoss.userData.active) hitActiveBoss(1.3);
-  });
 
   document.getElementById('grade-row').addEventListener('click', e => {
     const btn = e.target.closest('.gbtn');
@@ -3439,6 +3544,22 @@
       if (toastTimer <= 0) toast.classList.remove('show');
     }
 
+    // Update glowing cyan boss slam projectiles
+    for (let bi = bossBolts.length - 1; bi >= 0; bi--) {
+      const bt = bossBolts[bi];
+      const u = bt.userData;
+      u.t += dt / u.dur;
+      const p = Math.min(1, u.t);
+      bt.position.x = u.startX + (u.toX - u.startX) * p;
+      bt.position.y = u.startY + (u.toY - u.startY) * p + Math.sin(p * Math.PI) * 1.1;
+      bt.position.z = u.toZ * p;
+      if (p >= 1) {
+        spawnBurst(u.toX, u.toY, u.toZ + 0.8, 0x22d3ee, 8);
+        scene.remove(bt);
+        bossBolts.splice(bi, 1);
+      }
+    }
+
     // Entities movement & collisions
     for (let i = entities.length - 1; i >= 0; i--) {
       const e = entities[i];
@@ -3462,10 +3583,9 @@
         }
       } else if (e.userData.type === 'boss' && !e.userData.resolved) {
         const bd = e.userData;
-        if (!bd.active && e.position.z >= -12) {
+        if (!bd.active && e.position.z >= -12.5) {
           bd.active = true;
           activeBoss = e;
-          // Clear overlapping quiz bar & stray close obstacles so focus is 100% on the boss!
           if (activeQuizGate) { activeQuizGate = null; }
           qWrap.classList.remove('show');
           for (let j = entities.length - 1; j >= 0; j--) {
@@ -3476,63 +3596,106 @@
               if (j < i) i--;
             }
           }
+          if (bd.bossArena) bd.bossArena.visible = true;
+          pickBossLanes(bd, true);
           if (bossBar) bossBar.classList.add('show');
-          if (bossHitBtn) bossHitBtn.classList.add('show');
+          showToast('Встань на СИНИЙ луч ⚡ чтобы ударить!');
         }
         if (bd.active) {
-          // Hold boss in front of the player, sweep left-right & spin suction vortex!
-          e.position.z += (-11.5 - e.position.z) * Math.min(1, dt * 6);
-          e.position.x = Math.sin(time * 2.2) * 2.1;
-          e.rotation.y += dt * 4.2;
-          if (bd.vortex) {
-            bd.vortex.rotation.z += dt * 9;
-            const pulse = 0.8 + ((time * 3) % 1) * 0.7;
-            bd.vortex.scale.setScalar(pulse);
-            bd.vortex.material.opacity = Math.max(0, 1 - ((time * 3) % 1));
-          }
-          // Continuous suction pull toward the vacuum center lane!
-          playerX += (e.position.x - playerX) * Math.min(1, dt * 0.45);
-          sayan.position.x = playerX;
-          // Your pack chips down the boss automatically, faster with bigger pack + Space taps!
-          bd.hp -= dt * (Math.min(18, packCount) * 0.9 + 3.5);
-          bd.timer -= dt;
-          if (bossFill) bossFill.style.width = Math.max(0, (bd.hp / bd.hpMax) * 100) + '%';
-          if (bossLbl) bossLbl.textContent = `ПЫЛЕСОС! Жми ПРОБЕЛ (${Math.max(0, bd.timer).toFixed(1)}s)`;
+          bd.recoilZ *= Math.pow(0.02, dt);
+          e.position.z += ((-12.5 - bd.recoilZ) - e.position.z) * Math.min(1, dt * 8);
+          e.position.x += (LANES[bd.dangerLane] * 0.45 - e.position.x) * Math.min(1, dt * 5);
+          if (bd.brushL) bd.brushL.rotation.y += dt * 14;
+          if (bd.brushR) bd.brushR.rotation.y -= dt * 14;
 
-          if (bd.hp <= 0) {
-            bd.resolved = true;
-            activeBoss = null;
-            if (bossBar) bossBar.classList.remove('show');
-            if (bossHitBtn) bossHitBtn.classList.remove('show');
-            const spent = Math.max(2, Math.ceil(bd.need * 0.55));
-            packCount = Math.max(1, packCount - spent);
-            syncPackVisuals();
-            score += 350;
-            turboTimer = 3.6;
-            spawnTimer = 2.2;
-            spawnBurst(e.position.x, 1.4, -10, 0x22d3ee, 30);
-            spawnPopup(0, 2.5, 0, '+350 ПОБЕДА!', 'gold');
-            showToast(`Пылесос повержен! ТЫГЫДЫК! (−${spent} на атаку)`);
-            setCamReaction('assets/secret_1.jpg', 'ПОБЕДА!', 'assets/secret_1.mp4');
-            playSfx('levelup', 0.55);
-            scene.remove(e); entities.splice(i, 1); continue;
-          } else if (bd.timer <= 0) {
-            bd.resolved = true;
-            activeBoss = null;
-            if (bossBar) bossBar.classList.remove('show');
-            if (bossHitBtn) bossHitBtn.classList.remove('show');
-            lives = Math.max(0, lives - 1);
-            invulnTimer = 1.25;
-            spawnTimer = 2.0;
-            earPinTimer = 1.1;
-            shake = 0.65;
-            spawnBurst(0, 1.2, 0, 0xf43f5e, 22);
-            showToast('Пылесос засосал! −1 жизнь', true);
-            setCamReaction('assets/secret_9.jpg', 'АЙ!', 'assets/secret_2.mp4');
-            playSfx('meow', 0.55);
+          if (bd.attackPad) {
+            const ps = 0.92 + Math.sin(time * 9) * 0.14;
+            bd.attackPad.scale.setScalar(ps);
+          }
+          if (bd.attackSign) {
+            bd.attackSign.position.y = 1.25 + Math.sin(time * 5) * 0.1;
+          }
+          if (bd.dangerStrip) {
+            const urgency = 1 - Math.max(0, bd.roundTimer / bd.roundDuration);
+            bd.dangerStrip.material.opacity = 0.34 + urgency * 0.42 + Math.sin(time * (8 + urgency * 14)) * 0.12;
+          }
+
+          if (bossFill) bossFill.style.width = Math.max(0, (bd.hp / bd.hpMax) * 100) + '%';
+          if (bossLbl) bossLbl.textContent = `ПЫЛЕСОС: ${bd.hp}/${bd.hpMax} · Беги на СИНИЙ ⚡`;
+
+          bd.slamCooldown -= dt;
+          bd.roundTimer -= dt;
+
+          // Check Cyan Slam: player steers onto the glowing cyan lane!
+          if (bd.slamCooldown <= 0 && targetLane === bd.attackLane && Math.abs(playerX - LANES[bd.attackLane]) < 0.75) {
+            bd.hp--;
+            bd.recoilZ = 2.4;
+            shake = 0.42;
+            squash = -0.28;
+            spawnBossBolts(playerX, playerY, e.position.x, 0.85, e.position.z);
+            spawnBurst(e.position.x, 1.0, e.position.z + 1.2, 0x22d3ee, 16);
+            score += 120 + Math.min(80, packCount * 10);
+            spawnPopup(LANES[targetLane], 2.2, -1, '⚡ УДАР!', 'gold');
+            setCamReaction('assets/secret_1.jpg', 'УДАР!', 'assets/secret_1.mp4');
+            playChord([523, 784, 1046], 0.14, 0.06);
             updateHud();
-            if (lives <= 0) { endGame('Не успели снести пылесос-босса'); return; }
-            scene.remove(e); entities.splice(i, 1); continue;
+
+            if (bd.hp <= 0) {
+              bd.resolved = true;
+              if (bd.bossArena) scene.remove(bd.bossArena);
+              activeBoss = null;
+              if (bossBar) bossBar.classList.remove('show');
+              const spent = Math.min(5, Math.max(1, Math.floor(packCount * 0.3)));
+              packCount = Math.max(1, packCount - spent);
+              syncPackVisuals();
+              score += 400;
+              turboTimer = 3.8;
+              spawnTimer = 2.2;
+              spawnBurst(e.position.x, 1.2, e.position.z, 0x22d3ee, 20);
+              spawnBurst(e.position.x, 1.5, e.position.z, 0xf5b942, 16);
+              spawnPopup(0, 2.5, 0, '+400 ПОБЕДА!', 'gold');
+              showToast('Пылесос разбит! ТЫГЫДЫК!');
+              setCamReaction('assets/secret_1.jpg', 'ПОБЕДА!', 'assets/secret_1.mp4');
+              playSfx('levelup', 0.55);
+              updateHud();
+              scene.remove(e);
+              entities.splice(i, 1);
+              continue;
+            } else {
+              pickBossLanes(bd);
+            }
+          } else if (bd.roundTimer <= 0) {
+            // Vacuum fires down the red lane!
+            spawnBurst(LANES[bd.dangerLane], 0.7, -2.5, 0xf43f5e, 18);
+            if (targetLane === bd.dangerLane && invulnTimer <= 0) {
+              lives = Math.max(0, lives - 1);
+              invulnTimer = 1.25;
+              earPinTimer = 1.0;
+              shake = 0.55;
+              showToast('Попал под красный луч! -1 жизнь', true);
+              setCamReaction('assets/secret_9.jpg', 'АЙ!', 'assets/secret_2.mp4');
+              playSfx('meow', 0.55);
+              updateHud();
+              if (lives <= 0) {
+                if (bd.bossArena) scene.remove(bd.bossArena);
+                endGame('Попал под атаку пылесоса-босса');
+                return;
+              }
+            }
+            bd.roundsLeft--;
+            if (bd.roundsLeft <= 0) {
+              bd.resolved = true;
+              if (bd.bossArena) scene.remove(bd.bossArena);
+              activeBoss = null;
+              if (bossBar) bossBar.classList.remove('show');
+              spawnTimer = 2.0;
+              showToast('Пылесос уехал!');
+              scene.remove(e);
+              entities.splice(i, 1);
+              continue;
+            } else {
+              pickBossLanes(bd);
+            }
           }
         }
       } else if (e.userData.type === 'slipper' || e.userData.type === 'box' || e.userData.type === 'laser') {
@@ -3590,7 +3753,7 @@
             spawnBurst(LANES[targetLane], 1.2, 0, 0x3b8c60, 14);
             spawnPopup(LANES[targetLane], 2.1, 0, p.label);
             showToast(`${p.label}! Стая: x${packCount} (было x${prev})`);
-            setCamReaction('assets/secret_1.jpg', 'МОЩЬ!');
+            setCamReaction('assets/secret_1.jpg', 'МОЩЬ!', 'assets/secret_1.mp4');
             playChord([523, 659, 784], 0.14, 0.055);
             if (inTutorial && tutStep === 3 && !tutSubDone) {
               tutSubDone = true;
