@@ -63,7 +63,6 @@
     font-weight: 800;
     font-size: 13px;
     display: flex; align-items: center; gap: 5px;
-    backdrop-filter: blur(6px);
   }
   .pill-score { background: rgba(254, 244, 218, 0.94); border-color: rgba(196, 132, 46, 0.45); color: #7c4a12; }
   .pill-pack { background: rgba(226, 244, 232, 0.94); border-color: rgba(54, 130, 86, 0.4); color: #1e5c39; }
@@ -181,7 +180,6 @@
   #pause-overlay {
     justify-content: center;
     background: rgba(44, 32, 22, 0.46);
-    backdrop-filter: blur(4px);
     z-index: 25;
   }
   #overlay.hidden, #pause-overlay.hidden { display: none; }
@@ -190,7 +188,6 @@
     width: min(390px, 100%);
     background: rgba(252, 246, 236, 0.96);
     border: 2px solid rgba(145, 98, 56, 0.28);
-    backdrop-filter: blur(10px);
     border-radius: 22px;
     padding: 16px 18px;
     text-align: center;
@@ -282,6 +279,17 @@
     background: rgba(252, 247, 239, 0.9); color: #2c221b;
     border: 2px solid rgba(135, 92, 52, 0.3);
     font-size: 19px; font-weight: 900;
+  }
+
+  #speed-lines {
+    box-shadow: inset 0 0 110px rgba(15, 29, 42, 0.36);
+  }
+  .panel {
+    border: 2px solid rgba(202, 158, 76, 0.72) !important;
+    box-shadow: 0 16px 40px rgba(16, 26, 38, 0.32), inset 0 1px 0 rgba(255, 240, 200, 0.65) !important;
+  }
+  .pill {
+    border-color: rgba(202, 158, 76, 0.58) !important;
   }
 </style>
 </head>
@@ -394,31 +402,31 @@
   }
 
   // Renderer & Scene (Bright Sunlit Cozy Apartment)
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.0 : 1.15));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   document.body.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xf6ede0);
-  scene.fog = new THREE.Fog(0xf6ede0, 40, 114);
+  scene.background = new THREE.Color(0xdcc3a6);
+  scene.fog = new THREE.Fog(0xc4b09c, 32, 108);
 
   const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 145);
   camera.position.set(0, 1.68, 6.35);
   camera.lookAt(0, 0.44, 1.15);
 
   // Airy sunlit apartment lighting (window daylight + warm floor bounce + cool sky fill)
-  const hemi = new THREE.HemisphereLight(0xfffaf2, 0xc9ab8c, 1.16);
+  const hemi = new THREE.HemisphereLight(0xffe5b8, 0x315061, 1.42);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight(0xfff0d4, 1.26);
+  const sun = new THREE.DirectionalLight(0xffc970, 1.52);
   sun.position.set(10, 18, 14);
-  sun.castShadow = true;
+  sun.castShadow = false;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.camera.near = 2;
   sun.shadow.camera.far = 75;
@@ -429,7 +437,7 @@
   sun.shadow.bias = -0.0005;
   scene.add(sun);
 
-  const fill = new THREE.DirectionalLight(0xd8ecff, 0.48);
+  const fill = new THREE.DirectionalLight(0x38bdf8, 0.85);
   fill.position.set(-9, 7, -14);
   scene.add(fill);
 
@@ -918,21 +926,21 @@
   // Floor
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(ROOM_W, ROOM_LEN),
-    new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.88, metalness: 0.0 })
+    new THREE.MeshLambertMaterial({ map: woodTex })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.z = -54;
-  floor.receiveShadow = true;
+  floor.receiveShadow = false;
   scene.add(floor);
 
   // Calm matte dusty-terracotta runner rug in center lane (no geometric diamonds, no edge flicker)
   const rug = new THREE.Mesh(
     new THREE.PlaneGeometry(2.24, ROOM_LEN),
-    new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.96, metalness: 0.0 })
+    new THREE.MeshLambertMaterial({ map: rugTex })
   );
   rug.rotation.x = -Math.PI / 2;
   rug.position.set(0, 0.015, -54);
-  rug.receiveShadow = true;
+  rug.receiveShadow = false;
   scene.add(rug);
 
   // Subtle cream dashed lane guides
@@ -950,16 +958,16 @@
   }
 
   // Warm sunlit walls with lower wooden wainscoting panels, chair rail, baseboard & crown molding
-  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.94, metalness: 0.0 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0xfaf4ea, roughness: 0.78 });
-  const railWoodMat = new THREE.MeshStandardMaterial({ color: 0xd2b794, roughness: 0.8 });
-  const wainscotMatL = new THREE.MeshStandardMaterial({ map: wainscotTexL, roughness: 0.84, metalness: 0.0 });
-  const wainscotMatR = new THREE.MeshStandardMaterial({ map: wainscotTexR, roughness: 0.84, metalness: 0.0 });
+  const wallMat = new THREE.MeshLambertMaterial({ map: wallTex });
+  const trimMat = new THREE.MeshLambertMaterial({ color: 0xfaf4ea });
+  const railWoodMat = new THREE.MeshLambertMaterial({ color: 0xd2b794 });
+  const wainscotMatL = new THREE.MeshLambertMaterial({ map: wainscotTexL });
+  const wainscotMatR = new THREE.MeshLambertMaterial({ map: wainscotTexR });
   [-1, 1].forEach(side => {
     const x = side * (ROOM_W / 2 + 0.25);
     const wall = new THREE.Mesh(new THREE.BoxGeometry(0.5, ROOM_H, ROOM_LEN), wallMat);
     wall.position.set(x, ROOM_H / 2, -54);
-    wall.receiveShadow = true;
+    wall.receiveShadow = false;
     scene.add(wall);
 
     const wainscot = new THREE.Mesh(
@@ -967,7 +975,7 @@
       side < 0 ? wainscotMatL : wainscotMatR
     );
     wainscot.position.set(x, 0.63, -54);
-    wainscot.receiveShadow = true;
+    wainscot.receiveShadow = false;
     scene.add(wainscot);
 
     const rail = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.09, ROOM_LEN), railWoodMat);
@@ -986,7 +994,7 @@
   // Bright warm ceiling + airy linen drum lamps
   const ceiling = new THREE.Mesh(
     new THREE.PlaneGeometry(ROOM_W + 1, ROOM_LEN),
-    new THREE.MeshStandardMaterial({ color: 0xfbf5ec, emissive: 0xfff8ec, emissiveIntensity: 0.28, roughness: 0.95 })
+    new THREE.MeshLambertMaterial({ color: 0xfbf5ec, emissive: 0xfff8ec, emissiveIntensity: 0.28 })
   );
   ceiling.rotation.x = Math.PI / 2;
   ceiling.position.set(0, ROOM_H, -54);
@@ -997,13 +1005,13 @@
     const lamp = new THREE.Group();
     const stem = new THREE.Mesh(
       new THREE.CylinderGeometry(0.05, 0.05, 0.36, 10),
-      new THREE.MeshStandardMaterial({ color: 0x8a6d4f, roughness: 0.48, metalness: 0.35 })
+      new THREE.MeshLambertMaterial({ color: 0x8a6d4f })
     );
     stem.position.y = 0.22;
     lamp.add(stem);
     const shade = new THREE.Mesh(
       new THREE.CylinderGeometry(0.58, 0.74, 0.34, 20),
-      new THREE.MeshStandardMaterial({ color: 0xf7ecda, roughness: 0.9 })
+      new THREE.MeshLambertMaterial({ color: 0xf7ecda })
     );
     lamp.add(shade);
     const bulb = new THREE.Mesh(
@@ -1019,16 +1027,15 @@
   }
 
   // Sunlit apartment window builder (blue-warm sky, mullions, sill succulent, translucent white curtains)
-  const winFrameMat = new THREE.MeshStandardMaterial({ color: 0xfaf5ec, roughness: 0.72 });
+  const winFrameMat = new THREE.MeshLambertMaterial({ color: 0xfaf5ec });
   const winGlassMat = new THREE.MeshBasicMaterial({ map: windowSkyTex });
-  const curtainMat = new THREE.MeshStandardMaterial({
+  const curtainMat = new THREE.MeshLambertMaterial({
     color: 0xfffdf8,
-    roughness: 0.92,
     transparent: true,
     opacity: 0.62,
     side: THREE.DoubleSide
   });
-  const rodMat = new THREE.MeshStandardMaterial({ color: 0x8a6542, roughness: 0.55, metalness: 0.25 });
+  const rodMat = new THREE.MeshLambertMaterial({ color: 0x8a6542 });
 
   function buildApartmentWindow(side) {
     const wg = new THREE.Group();
@@ -1088,13 +1095,13 @@
     // Tiny cozy ceramic pot with succulent on the sunny windowsill
     const miniPot = new THREE.Mesh(
       new THREE.CylinderGeometry(0.1, 0.075, 0.14, 10),
-      new THREE.MeshStandardMaterial({ color: 0xe6d6c0, roughness: 0.72 })
+      new THREE.MeshLambertMaterial({ color: 0xe6d6c0 })
     );
     miniPot.position.set(inward * 0.17, -1.43, 0.45);
     wg.add(miniPot);
     const succ = new THREE.Mesh(
       new THREE.SphereGeometry(0.1, 10, 8),
-      new THREE.MeshStandardMaterial({ color: 0x628e64, roughness: 0.85 })
+      new THREE.MeshLambertMaterial({ color: 0x628e64 })
     );
     succ.scale.set(1.0, 0.78, 1.0);
     succ.position.set(inward * 0.17, -1.32, 0.45);
@@ -1123,12 +1130,12 @@
     const frame = new THREE.Group();
     const border = new THREE.Mesh(
       new THREE.BoxGeometry(0.11, 2.24, 1.84),
-      new THREE.MeshStandardMaterial({ color: 0x7a5332, roughness: 0.65 })
+      new THREE.MeshLambertMaterial({ color: 0x7a5332 })
     );
     frame.add(border);
     const matBoard = new THREE.Mesh(
       new THREE.PlaneGeometry(1.66, 2.06),
-      new THREE.MeshStandardMaterial({ color: 0xf8f2e8, roughness: 0.95 })
+      new THREE.MeshLambertMaterial({ color: 0xf8f2e8 })
     );
     matBoard.rotation.y = artSide < 0 ? Math.PI / 2 : -Math.PI / 2;
     matBoard.position.x = artSide < 0 ? 0.06 : -0.06;
@@ -1156,27 +1163,27 @@
       const potColor = potColors[i % potColors.length];
       const pot = new THREE.Mesh(
         new THREE.CylinderGeometry(0.38, 0.28, 0.62, 18),
-        new THREE.MeshStandardMaterial({ color: potColor, roughness: 0.68 })
+        new THREE.MeshLambertMaterial({ color: potColor })
       );
       pot.position.y = 0.31;
-      pot.castShadow = true;
+      pot.castShadow = false;
       prop.add(pot);
       const rim = new THREE.Mesh(
         new THREE.TorusGeometry(0.38, 0.042, 8, 20),
-        new THREE.MeshStandardMaterial({ color: potColor, roughness: 0.62 })
+        new THREE.MeshLambertMaterial({ color: potColor })
       );
       rim.rotation.x = Math.PI / 2;
       rim.position.y = 0.61;
       prop.add(rim);
       const soil = new THREE.Mesh(
         new THREE.CircleGeometry(0.35, 14),
-        new THREE.MeshStandardMaterial({ color: 0x4f3b2c, roughness: 0.96 })
+        new THREE.MeshLambertMaterial({ color: 0x4f3b2c })
       );
       soil.rotation.x = -Math.PI / 2;
       soil.position.y = 0.6;
       prop.add(soil);
 
-      const stemMat = new THREE.MeshStandardMaterial({ color: 0x566c49, roughness: 0.88 });
+      const stemMat = new THREE.MeshLambertMaterial({ color: 0x566c49 });
       const leafPalette = [0x4c7c50, 0x5f9160, 0x3d6b43, 0x6c9c69];
       for (let b = 0; b < 7; b++) {
         const ang = (b / 7) * Math.PI * 2 + 0.35;
@@ -1190,7 +1197,7 @@
 
         const leaf = new THREE.Mesh(
           new THREE.SphereGeometry(0.22 + (b % 2) * 0.04, 12, 10),
-          new THREE.MeshStandardMaterial({ color: leafPalette[b % leafPalette.length], roughness: 0.82 })
+          new THREE.MeshLambertMaterial({ color: leafPalette[b % leafPalette.length] })
         );
         leaf.scale.set(1.25, 0.34, 0.88);
         leaf.position.set(Math.cos(ang) * spread, 0.64 + tall * 0.88, Math.sin(ang) * spread);
@@ -1200,8 +1207,8 @@
       }
     } else if (kind === 1) {
       // Refined Scandinavian oak bookshelf with tapered legs, colorful books & ceramic vase
-      const woodMat = new THREE.MeshStandardMaterial({ color: 0x9b7148, roughness: 0.78 });
-      const legMat = new THREE.MeshStandardMaterial({ color: 0x825b36, roughness: 0.78 });
+      const woodMat = new THREE.MeshLambertMaterial({ color: 0x9b7148 });
+      const legMat = new THREE.MeshLambertMaterial({ color: 0x825b36 });
       [[-0.24, -0.68], [0.24, -0.68], [-0.24, 0.68], [0.24, 0.68]].forEach(([lx, lz]) => {
         const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.028, 0.26, 8), legMat);
         leg.position.set(lx, 0.13, lz);
@@ -1213,7 +1220,7 @@
       [-0.76, 0.76].forEach(sz => {
         const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.98, 0.075), woodMat);
         cheek.position.set(0, 1.24, sz);
-        cheek.castShadow = true;
+        cheek.castShadow = false;
         prop.add(cheek);
       });
       [0.26, 0.9, 1.54, 2.22].forEach(sy => {
@@ -1227,7 +1234,7 @@
           const bh = 0.34 + ((b + row) % 3) * 0.07;
           const book = new THREE.Mesh(
             new THREE.BoxGeometry(0.42, bh, 0.14),
-            new THREE.MeshStandardMaterial({ color: bookCols[(b + row * 2) % bookCols.length], roughness: 0.86 })
+            new THREE.MeshLambertMaterial({ color: bookCols[(b + row * 2) % bookCols.length] })
           );
           book.position.set(artSide < 0 ? 0.03 : -0.03, by + (bh - 0.34) * 0.5, -0.54 + b * 0.2);
           book.rotation.x = b === 5 ? 0.16 : 0;
@@ -1237,26 +1244,26 @@
       // Glazed stoneware vase & mini plant on top shelf
       const vase = new THREE.Mesh(
         new THREE.CylinderGeometry(0.09, 0.135, 0.32, 14),
-        new THREE.MeshStandardMaterial({ color: 0xefe5d4, roughness: 0.52 })
+        new THREE.MeshLambertMaterial({ color: 0xefe5d4 })
       );
       vase.position.set(0, 1.73, 0.24);
       prop.add(vase);
       const topPot = new THREE.Mesh(
         new THREE.CylinderGeometry(0.11, 0.085, 0.16, 12),
-        new THREE.MeshStandardMaterial({ color: 0xc16c4f, roughness: 0.75 })
+        new THREE.MeshLambertMaterial({ color: 0xc16c4f })
       );
       topPot.position.set(0, 2.33, -0.32);
       prop.add(topPot);
       const topLeaf = new THREE.Mesh(
         new THREE.SphereGeometry(0.14, 10, 8),
-        new THREE.MeshStandardMaterial({ color: 0x5c8c5c, roughness: 0.84 })
+        new THREE.MeshLambertMaterial({ color: 0x5c8c5c })
       );
       topLeaf.scale.set(1.1, 0.72, 1.1);
       topLeaf.position.set(0, 2.47, -0.32);
       prop.add(topLeaf);
     } else if (kind === 2) {
       // Mid-century upholstered armchair with splayed oak legs, soft curved arms & cream pillow
-      const legMat = new THREE.MeshStandardMaterial({ color: 0x7d5634, roughness: 0.76 });
+      const legMat = new THREE.MeshLambertMaterial({ color: 0x7d5634 });
       [[-0.36, -0.52], [0.36, -0.52], [-0.36, 0.52], [0.36, 0.52]].forEach(([lx, lz]) => {
         const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.032, 0.34, 8), legMat);
         leg.position.set(lx, 0.17, lz);
@@ -1265,16 +1272,16 @@
         prop.add(leg);
       });
       const isWarmOchre = i % 8 >= 4;
-      const fabMat = new THREE.MeshStandardMaterial({ color: isWarmOchre ? 0xc79248 : 0x568780, roughness: 0.94 });
-      const fabDark = new THREE.MeshStandardMaterial({ color: isWarmOchre ? 0xb07c38 : 0x45716b, roughness: 0.94 });
+      const fabMat = new THREE.MeshLambertMaterial({ color: isWarmOchre ? 0xc79248 : 0x568780 });
+      const fabDark = new THREE.MeshLambertMaterial({ color: isWarmOchre ? 0xb07c38 : 0x45716b });
       const seat = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.3, 1.32), fabMat);
       seat.position.y = 0.46;
-      seat.castShadow = true;
+      seat.castShadow = false;
       prop.add(seat);
       const back = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.82, 1.32), fabDark);
       back.position.set(artSide < 0 ? -0.36 : 0.36, 0.92, 0);
       back.rotation.z = artSide < 0 ? 0.12 : -0.12;
-      back.castShadow = true;
+      back.castShadow = false;
       prop.add(back);
       [-0.62, 0.62].forEach(az => {
         const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.68, 6, 10), fabDark);
@@ -1284,7 +1291,7 @@
       });
       const pillow = new THREE.Mesh(
         new THREE.SphereGeometry(0.22, 12, 10),
-        new THREE.MeshStandardMaterial({ color: 0xf2e4cc, roughness: 0.95 })
+        new THREE.MeshLambertMaterial({ color: 0xf2e4cc })
       );
       pillow.scale.set(0.52, 0.95, 1.15);
       pillow.position.set(artSide < 0 ? -0.1 : 0.1, 0.8, 0.12);
@@ -1292,10 +1299,10 @@
       prop.add(pillow);
     } else {
       // Cozy oak console table with glowing fabric lamp & plush cat bed underneath
-      const woodMat = new THREE.MeshStandardMaterial({ color: 0x9c7249, roughness: 0.78 });
+      const woodMat = new THREE.MeshLambertMaterial({ color: 0x9c7249 });
       const top = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.08, 1.48), woodMat);
       top.position.y = 0.88;
-      top.castShadow = true;
+      top.castShadow = false;
       prop.add(top);
       [[-0.28, -0.62], [0.28, -0.62], [-0.28, 0.62], [0.28, 0.62]].forEach(([lx, lz]) => {
         const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.026, 0.88, 8), woodMat);
@@ -1305,40 +1312,40 @@
       // Ceramic table lamp
       const lampBase = new THREE.Mesh(
         new THREE.CylinderGeometry(0.08, 0.13, 0.24, 14),
-        new THREE.MeshStandardMaterial({ color: 0xd9c7ad, roughness: 0.55 })
+        new THREE.MeshLambertMaterial({ color: 0xd9c7ad })
       );
       lampBase.position.set(0, 1.04, -0.25);
       prop.add(lampBase);
       const lampShade = new THREE.Mesh(
         new THREE.CylinderGeometry(0.14, 0.24, 0.28, 16),
-        new THREE.MeshStandardMaterial({ color: 0xfff5e2, emissive: 0xffe4b0, emissiveIntensity: 0.35, roughness: 0.9 })
+        new THREE.MeshLambertMaterial({ color: 0xfff5e2, emissive: 0xffe4b0, emissiveIntensity: 0.35 })
       );
       lampShade.position.set(0, 1.32, -0.25);
       prop.add(lampShade);
       // Small ceramic plant beside lamp
       const cup = new THREE.Mesh(
         new THREE.CylinderGeometry(0.09, 0.075, 0.14, 12),
-        new THREE.MeshStandardMaterial({ color: 0x6f8c7a, roughness: 0.65 })
+        new THREE.MeshLambertMaterial({ color: 0x6f8c7a })
       );
       cup.position.set(0.04, 0.99, 0.36);
       prop.add(cup);
       const sprig = new THREE.Mesh(
         new THREE.SphereGeometry(0.11, 10, 8),
-        new THREE.MeshStandardMaterial({ color: 0x528255, roughness: 0.85 })
+        new THREE.MeshLambertMaterial({ color: 0x528255 })
       );
       sprig.position.set(0.04, 1.12, 0.36);
       prop.add(sprig);
       // Cozy round cat cushion tucked under table
       const bedRim = new THREE.Mesh(
         new THREE.TorusGeometry(0.32, 0.09, 10, 20),
-        new THREE.MeshStandardMaterial({ color: 0xd9c2a6, roughness: 0.95 })
+        new THREE.MeshLambertMaterial({ color: 0xd9c2a6 })
       );
       bedRim.rotation.x = Math.PI / 2;
       bedRim.position.set(0, 0.1, 0.04);
       prop.add(bedRim);
       const bedPad = new THREE.Mesh(
         new THREE.CylinderGeometry(0.3, 0.3, 0.1, 16),
-        new THREE.MeshStandardMaterial({ color: 0xf0e4d2, roughness: 0.96 })
+        new THREE.MeshLambertMaterial({ color: 0xf0e4d2 })
       );
       bedPad.position.set(0, 0.05, 0.04);
       prop.add(bedPad);
@@ -1351,24 +1358,22 @@
   // Cute Plush 3D Sayan Kitten (smoky-grey indie-plush style: sleek head, painted soft tabby fur, recessed amber eyes, curved TubeGeometry tail)
   function buildSayan3D(scale = 1) {
     const cat = new THREE.Group();
-    const furHead = new THREE.MeshStandardMaterial({ map: headFurTex, color: 0xffffff, roughness: 0.92, metalness: 0.0 });
-    const furBody = new THREE.MeshStandardMaterial({ map: bodyFurTex, color: 0xffffff, roughness: 0.92, metalness: 0.0 });
-    const furSolid = new THREE.MeshStandardMaterial({ color: 0x80858e, roughness: 0.92, metalness: 0.0 });
-    const furSoftLight = new THREE.MeshStandardMaterial({ color: 0xb7bcc2, roughness: 0.94, metalness: 0.0 });
-    const furTailTip = new THREE.MeshStandardMaterial({ color: 0x6d727b, roughness: 0.92, metalness: 0.0 });
-    const pinkNoseMat = new THREE.MeshStandardMaterial({ color: 0xe39ca8, roughness: 0.52, metalness: 0.0 });
-    const pinkEarMat = new THREE.MeshStandardMaterial({ color: 0xe6b7c0, roughness: 0.86, metalness: 0.0 });
-    const eyeIrisMat = new THREE.MeshStandardMaterial({
+    const furHead = new THREE.MeshLambertMaterial({ map: headFurTex, color: 0xffffff });
+    const furBody = new THREE.MeshLambertMaterial({ map: bodyFurTex, color: 0xffffff });
+    const furSolid = new THREE.MeshLambertMaterial({ color: 0x80858e });
+    const furSoftLight = new THREE.MeshLambertMaterial({ color: 0xb7bcc2 });
+    const furTailTip = new THREE.MeshLambertMaterial({ color: 0x6d727b });
+    const pinkNoseMat = new THREE.MeshLambertMaterial({ color: 0xe39ca8 });
+    const pinkEarMat = new THREE.MeshLambertMaterial({ color: 0xe6b7c0 });
+    const eyeIrisMat = new THREE.MeshLambertMaterial({
       color: 0xd89c42,
       emissive: 0x382208,
-      emissiveIntensity: 0.16,
-      roughness: 0.16,
-      metalness: 0.04
+      emissiveIntensity: 0.16
     });
     const eyeRimMat = new THREE.MeshBasicMaterial({ color: 0x2b2625 });
     const pupilMat = new THREE.MeshBasicMaterial({ color: 0x151313 });
     const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const lidMat = new THREE.MeshStandardMaterial({ color: 0x7b8088, roughness: 0.92 });
+    const lidMat = new THREE.MeshLambertMaterial({ color: 0x7b8088 });
 
     const bodyPivot = new THREE.Group();
     cat.add(bodyPivot);
@@ -1378,7 +1383,7 @@
     torso.rotation.x = Math.PI / 2;
     torso.scale.set(0.98, 1.0, 0.94);
     torso.position.set(0, 0.5, 0.04);
-    torso.castShadow = true;
+    torso.castShadow = false;
     bodyPivot.add(torso);
 
     // Subtle soft light-grey chest ruff smoothly blended into torso
@@ -1403,7 +1408,7 @@
     cranium.rotation.y = Math.PI / 2;
     // Local X -> world Z (gentle elongation), local Z -> world X (neat proportion)
     cranium.scale.set(1.05, 0.93, 1.02);
-    cranium.castShadow = true;
+    cranium.castShadow = false;
     head.add(cranium);
 
     // Neat light-grey tapered kitty muzzle & soft whisker pads (compact and gentle)
@@ -1517,7 +1522,7 @@
       outer.scale.set(1.0, 1.0, 0.54);
       outer.position.set(0, 0.135, 0);
       outer.rotation.x = -0.06;
-      outer.castShadow = true;
+      outer.castShadow = false;
       ep.add(outer);
 
       const inner = new THREE.Mesh(new THREE.ConeGeometry(0.076, 0.195, 10), pinkEarMat);
@@ -1537,7 +1542,7 @@
       pivot.position.set(x, y, z);
       const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.22, 8, 12), furSolid);
       leg.position.y = -0.13;
-      leg.castShadow = true;
+      leg.castShadow = false;
       pivot.add(leg);
       const paw = new THREE.Mesh(new THREE.SphereGeometry(0.086, 12, 10), furSoftLight);
       paw.scale.set(1.0, 0.62, 1.24);
@@ -1582,7 +1587,7 @@
     }
     tailGeo.computeVertexNormals();
     const tailMesh = new THREE.Mesh(tailGeo, furTailTip);
-    tailMesh.castShadow = true;
+    tailMesh.castShadow = false;
     tailPivot.add(tailMesh);
     const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), furSoftLight);
     tailTip.position.set(0, 0.72, 0.13);
@@ -1752,7 +1757,7 @@
   // Particle burst
   const particles = [];
   function spawnBurst(x, y, z, color, count = 14) {
-    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.6 });
+    const mat = new THREE.MeshLambertMaterial({ color });
     for (let i = 0; i < count; i++) {
       const p = new THREE.Mesh(new THREE.SphereGeometry(0.09 + Math.random() * 0.06, 6, 6), mat);
       p.position.set(x, y, z);
@@ -1821,19 +1826,19 @@
   // Build volumetric painted-wood gate arch grounded on the floor
   function buildGateArch(tex, pillarColor, trimColor) {
     const g = new THREE.Group();
-    const postMat = new THREE.MeshStandardMaterial({ color: pillarColor, roughness: 0.72, metalness: 0.05 });
-    const plinthMat = new THREE.MeshStandardMaterial({ color: trimColor, roughness: 0.76 });
+    const postMat = new THREE.MeshLambertMaterial({ color: pillarColor });
+    const plinthMat = new THREE.MeshLambertMaterial({ color: trimColor });
 
     // Left & right vertical pillars seated flush on floor (y = 0)
     [-1.08, 1.08].forEach(px => {
       const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.2, 0.36), plinthMat);
       plinth.position.set(px, 0.1, 0);
-      plinth.castShadow = true;
+      plinth.castShadow = false;
       g.add(plinth);
 
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.55, 0.24), postMat);
       post.position.set(px, 1.38, 0);
-      post.castShadow = true;
+      post.castShadow = false;
       g.add(post);
 
       const cap = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.12, 0.3), plinthMat);
@@ -1844,7 +1849,7 @@
     // Top crossbeam lintel
     const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.22, 0.32), postMat);
     lintel.position.set(0, 2.74, 0);
-    lintel.castShadow = true;
+    lintel.castShadow = false;
     g.add(lintel);
 
     const crown = new THREE.Mesh(new THREE.BoxGeometry(2.66, 0.08, 0.38), plinthMat);
@@ -1948,19 +1953,19 @@
     const topColor = isBerry ? 0xa34e5d : 0x5c7185;
     const fleeceColor = 0xf2e8da;
 
-    const soleMat = new THREE.MeshStandardMaterial({ color: soleColor, roughness: 0.9 });
-    const topMat = new THREE.MeshStandardMaterial({ color: topColor, roughness: 0.94 });
-    const fleeceMat = new THREE.MeshStandardMaterial({ color: fleeceColor, roughness: 0.96 });
+    const soleMat = new THREE.MeshLambertMaterial({ color: soleColor });
+    const topMat = new THREE.MeshLambertMaterial({ color: topColor });
+    const fleeceMat = new THREE.MeshLambertMaterial({ color: fleeceColor });
 
     // Rounded contoured sole (heel + bridge + toe)
     const soleMid = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.2, 0.92), soleMat);
     soleMid.position.y = 0.1;
-    soleMid.castShadow = true;
+    soleMid.castShadow = false;
     g.add(soleMid);
     [-0.46, 0.46].forEach((sz, idx) => {
       const end = new THREE.Mesh(new THREE.CylinderGeometry(idx === 0 ? 0.53 : 0.48, idx === 0 ? 0.54 : 0.49, 0.2, 16), soleMat);
       end.position.set(0, 0.1, sz);
-      end.castShadow = true;
+      end.castShadow = false;
       g.add(end);
     });
 
@@ -1978,7 +1983,7 @@
     arch.rotation.y = Math.PI / 2;
     arch.scale.set(1.0, 1.0, 0.85);
     arch.position.set(0, 0.19, -0.22);
-    arch.castShadow = true;
+    arch.castShadow = false;
     g.add(arch);
 
     // Fluffy fleece collar opening rim
@@ -2000,13 +2005,13 @@
   function spawnBox(laneIdx, z) {
     const g = new THREE.Group();
     const sideTex = Math.random() < 0.6 ? boxTexA : boxTexB;
-    const boxMat = new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.92, metalness: 0.0 });
-    const flapMat = new THREE.MeshStandardMaterial({ color: 0xb18355, roughness: 0.94 });
+    const boxMat = new THREE.MeshLambertMaterial({ map: sideTex });
+    const flapMat = new THREE.MeshLambertMaterial({ color: 0xb18355 });
 
     const body = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.08, 1.24), boxMat);
     body.position.y = 0.54;
-    body.castShadow = true;
-    body.receiveShadow = true;
+    body.castShadow = false;
+    body.receiveShadow = false;
     g.add(body);
 
     // Open angled cardboard flaps on top
@@ -2034,22 +2039,22 @@
       // Cozy yarn ball
       const ball = new THREE.Mesh(
         new THREE.SphereGeometry(0.32, 16, 14),
-        new THREE.MeshStandardMaterial({ map: yarnTex, roughness: 0.92 })
+        new THREE.MeshLambertMaterial({ map: yarnTex })
       );
-      ball.castShadow = true;
+      ball.castShadow = false;
       g.add(ball);
       const loop = new THREE.Mesh(
         new THREE.TorusGeometry(0.33, 0.032, 6, 16),
-        new THREE.MeshStandardMaterial({ color: 0xe8b57c, roughness: 0.9 })
+        new THREE.MeshLambertMaterial({ color: 0xe8b57c })
       );
       loop.rotation.set(0.6, 0.4, 0.2);
       g.add(loop);
     } else {
       // Golden plush catnip fish
-      const fishMat = new THREE.MeshStandardMaterial({ color: 0xe5a23e, emissive: 0x5c3608, emissiveIntensity: 0.35, roughness: 0.45 });
+      const fishMat = new THREE.MeshLambertMaterial({ color: 0xe5a23e, emissive: 0x5c3608, emissiveIntensity: 0.35 });
       const body = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), fishMat);
       body.scale.set(1.55, 0.92, 0.62);
-      body.castShadow = true;
+      body.castShadow = false;
       g.add(body);
       const tail = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.28, 4), fishMat);
       tail.rotation.z = Math.PI / 2;
