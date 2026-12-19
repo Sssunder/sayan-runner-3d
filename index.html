@@ -366,6 +366,34 @@
     display: none;
     white-space: nowrap;
   }
+
+  .controls-hint.hide-hint { display: none !important; }
+  #cam-video {
+    width: 68px; height: 68px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 3px solid #22d3ee;
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.55);
+    display: none;
+    background: #0e1924;
+  }
+  #cam-video.show { display: block; }
+  #cam-img.hide-cam { display: none; }
+  #share-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1.5px solid #22d3ee;
+    background: rgba(8, 47, 58, 0.92);
+    color: #a5f3fc;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+    display: none;
+  }
+  #share-btn.show { display: block; }
+  #share-btn:active { transform: scale(0.98); }
 </style>
 </head>
 <body>
@@ -403,6 +431,7 @@
     <div class="cam-wrap">
       <span class="cam-badge" id="cam-label">Саян Live</span>
       <img id="cam-img" src="assets/photo_face_closeup.jpg" alt="Саян">
+      <video id="cam-video" playsinline muted loop preload="none"></video>
     </div>
   </div>
 </div>
@@ -431,6 +460,7 @@
       <button class="gbtn" data-g="4" type="button">Хардкор</button>
     </div>
     <button class="action-btn" id="start-btn" type="button">ПОГНАЛИ!</button>
+    <button id="share-btn" type="button">📤 Поделиться рекордом</button>
     <div class="best-line" id="ov-best">Рекорд: 0 · Макс. стая: 1</div>
   </div>
 </div>
@@ -452,6 +482,28 @@
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   let audioCtx = null;
   let isMuted = localStorage.getItem('sayan_runner_muted') === '1';
+
+  const sfxFiles = {
+    meow: 'assets/meow.wav',
+    meow2: 'assets/meow2.wav',
+    treat: 'assets/treat.wav',
+    zoomies: 'assets/zoomies.wav',
+    levelup: 'assets/levelup.wav'
+  };
+  const sfxCache = {};
+  function playSfx(name, vol = 0.45) {
+    if (muted) return;
+    try {
+      if (!sfxCache[name]) {
+        const a = new Audio(sfxFiles[name]);
+        a.preload = 'auto';
+        sfxCache[name] = a;
+      }
+      const inst = sfxCache[name].cloneNode();
+      inst.volume = vol;
+      inst.play().catch(() => {});
+    } catch (_) {}
+  }
 
   function beep(freq, dur, type = 'sine', vol = 0.075, endFreq = null) {
     if (isMuted) return;
@@ -1720,6 +1772,18 @@
   }
 
   const sayan = buildSayan3D(1);
+  // Subtle hand-drawn Arcane comic ink outline on Sayan
+  try {
+    const inkMat = new THREE.MeshBasicMaterial({ color: 0x111926, side: THREE.BackSide });
+    const bodyOutline = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 10), inkMat);
+    bodyOutline.scale.set(0.92, 0.84, 1.38);
+    bodyOutline.position.set(0, 0.62, 0);
+    sayan.userData.bodyPivot.add(bodyOutline);
+    const headOutline = new THREE.Mesh(new THREE.SphereGeometry(0.39, 12, 10), inkMat);
+    headOutline.scale.set(1.06, 0.96, 1.0);
+    headOutline.position.set(0, 0.01, 0);
+    sayan.userData.head.add(headOutline);
+  } catch (_) {}
   scene.add(sayan);
 
   // Lightweight shared-geometry mini-Sayan pool (scales to x99 pack with minimal GPU cost)
@@ -2124,6 +2188,72 @@
   }
 
   // Treat pickup: alternates between a tangled yarn ball and a plump catnip fish!
+  function spawnLaser(laneIdx, z) {
+    const g = new THREE.Group();
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.08, 2.15, 8),
+      new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+    );
+    beam.rotation.z = Math.PI / 2;
+    beam.position.y = 0.42;
+    g.add(beam);
+    const glow = new THREE.Mesh(
+      new THREE.BoxGeometry(2.1, 0.24, 0.24),
+      new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.42 })
+    );
+    glow.position.y = 0.42;
+    g.add(glow);
+    [-1.08, 1.08].forEach(px => {
+      const post = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.14, 0.68, 6),
+        toonMat({ color: 0x334155 })
+      );
+      post.position.set(px, 0.34, 0);
+      g.add(post);
+    });
+    g.position.set(LANES[laneIdx], 0, z);
+    g.userData = { type: 'laser', lane: laneIdx, hit: false };
+    scene.add(g);
+    entities.push(g);
+  }
+
+  function spawnVacuumBoss(z) {
+    const need = Math.min(32, Math.max(3, Math.floor(packCount * 0.7) + 2));
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.7, 2.85, 0.85, 18),
+      toonMat({ color: 0x1e293b })
+    );
+    body.position.y = 0.45;
+    g.add(body);
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(2.72, 0.1, 8, 24),
+      new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.86;
+    g.add(ring);
+    const eye = new THREE.Mesh(
+      new THREE.BoxGeometry(1.4, 0.22, 0.2),
+      new THREE.MeshBasicMaterial({ color: 0xef4444 })
+    );
+    eye.position.set(0, 0.55, 2.65);
+    g.add(eye);
+    const tex = makeGateTexture('БОСС', `НУЖНО ×${need}`, 'rgba(159, 18, 57, 0.94)', '#fda4af');
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.4, 1.8),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true })
+    );
+    sign.position.set(0, 2.05, 0);
+    g.add(sign);
+    g.position.set(0, 0, z);
+    g.userData = { type: 'boss', need, resolved: false };
+    scene.add(g);
+    entities.push(g);
+    showToast(`Пылесос-босс! Нужно ×${need}`, true);
+    playSfx('meow2', 0.45);
+  }
+
   function spawnTreat(laneIdx, z) {
     const g = new THREE.Group();
     if (Math.random() < 0.52) {
@@ -2252,6 +2382,7 @@
   let packCount = 1;
   let maxPack = 1;
   let lives = 3;
+  let invulnTimer = 0;
   let combo = 1;
   let correctGates = 0;
   let wrongGates = 0;
@@ -2320,6 +2451,9 @@
   const resumeBtn = document.getElementById('resume-btn');
   const restartBtn = document.getElementById('restart-btn');
   const camImg = document.getElementById('cam-img');
+  const camVideo = document.getElementById('cam-video');
+  const shareBtn = document.getElementById('share-btn');
+  const controlsHint = document.querySelector('.controls-hint');
   const camLabel = document.getElementById('cam-label');
 
   function syncMuteIcon() {
@@ -2349,6 +2483,7 @@
   }
 
   elBest.textContent = best;
+  if (controlsHint) controlsHint.classList.add('hide-hint');
   ovBest.textContent = `Рекорд: ${best} · Макс. стая: x${bestPack}`;
 
   let toastTimer = 0;
@@ -2359,12 +2494,67 @@
     toastTimer = 1.2;
   }
 
-  function setCamReaction(src, label) {
-    camImg.src = src;
+  let camVidTimer = null;
+  function setCamReaction(src, label, mp4 = null) {
     camLabel.textContent = label;
+    if (mp4 && camVideo) {
+      if (camVideo.dataset.src !== mp4) {
+        camVideo.src = mp4;
+        camVideo.dataset.src = mp4;
+      }
+      camImg.classList.add('hide-cam');
+      camVideo.classList.add('show');
+      camVideo.play().catch(() => {
+        camVideo.classList.remove('show');
+        camImg.classList.remove('hide-cam');
+        camImg.src = src;
+      });
+      clearTimeout(camVidTimer);
+      camVidTimer = setTimeout(() => {
+        camVideo.pause();
+        camVideo.classList.remove('show');
+        camImg.classList.remove('hide-cam');
+      }, 3200);
+    } else {
+      if (camVideo) { camVideo.pause(); camVideo.classList.remove('show'); }
+      camImg.classList.remove('hide-cam');
+      camImg.src = src;
+    }
     camImg.classList.add('bounce');
     setTimeout(() => camImg.classList.remove('bounce'), 220);
   }
+
+  function downloadScoreCard() {
+    const c = document.createElement('canvas');
+    c.width = 720; c.height = 420;
+    const ctx = c.getContext('2d');
+    const bg = ctx.createLinearGradient(0, 0, 720, 420);
+    bg.addColorStop(0, '#0f1c29');
+    bg.addColorStop(1, '#1d384a');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 720, 420);
+    ctx.strokeStyle = '#d4a856';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(18, 18, 684, 384);
+    ctx.fillStyle = '#f8d47c';
+    ctx.font = '900 38px system-ui, sans-serif';
+    ctx.fillText('Саян: Тыгыдык 3D', 48, 86);
+    ctx.fillStyle = '#67e8f9';
+    ctx.font = '900 68px system-ui, sans-serif';
+    ctx.fillText(`${score} очков`, 48, 184);
+    ctx.fillStyle = '#f5e6c8';
+    ctx.font = '700 26px system-ui, sans-serif';
+    ctx.fillText(`Макс. стая: ×${maxPack}   |   Верные ворота: ${correctGates}`, 48, 252);
+    ctx.fillText(`Рекорд: ${best}   |   sssunder.github.io/sayan-runner-3d`, 48, 304);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 20px system-ui, sans-serif';
+    ctx.fillText('Попробуй побить мой рекорд!', 48, 356);
+    const link = document.createElement('a');
+    link.download = `sayan-score-${score}.png`;
+    link.href = c.toDataURL('image/png');
+    link.click();
+  }
+  if (shareBtn) shareBtn.addEventListener('click', downloadScoreCard);
 
   function clearEntities() {
     entities.forEach(e => scene.remove(e));
@@ -2409,6 +2599,9 @@
     waveCount = 0;
     shake = 0;
     overlay.classList.add('hidden');
+    if (controlsHint) controlsHint.classList.remove('hide-hint');
+    if (shareBtn) shareBtn.classList.remove('show');
+    invulnTimer = 0;
     sayan.rotation.y = 0;
     sayan.position.set(0, 0, 0);
     setCamReaction('assets/photo_face_closeup.jpg', 'Погнали!');
@@ -2447,6 +2640,8 @@
     ovBest.textContent = `Лучший рекорд: ${best} · Лучшая стая: x${bestPack}`;
     startBtn.textContent = 'ЕЩЁ РАЗ!';
     overlay.classList.remove('hidden');
+    if (controlsHint) controlsHint.classList.add('hide-hint');
+    if (shareBtn && state === 'over') shareBtn.classList.add('show');
     qWrap.classList.remove('show');
     setCamReaction('assets/photo_grumpy.jpg', '0 жизней');
     beep(240, 0.34, 'sawtooth', 0.065, 110);
@@ -2636,6 +2831,12 @@
     const effSpeed = speed * boost * focusFactor;
     speed = Math.min(36, speed + dt * (0.42 + waveCount * 0.015));
 
+    if (invulnTimer > 0) {
+      invulnTimer = Math.max(0, invulnTimer - dt);
+      sayan.visible = Math.floor(time * 16) % 2 === 0;
+    } else {
+      sayan.visible = true;
+    }
     if (turboTimer > 0) {
       turboTimer = Math.max(0, turboTimer - dt);
       u.aura.material.opacity = 0.52 + Math.sin(time * 14) * 0.18;
@@ -2799,9 +3000,32 @@
           updateHud();
           continue;
         }
-      } else if (e.userData.type === 'slipper' || e.userData.type === 'box') {
+      } else if (e.userData.type === 'boss' && !e.userData.resolved && e.position.z >= -0.8) {
+        e.userData.resolved = true;
+        if (packCount >= e.userData.need) {
+          score += 300;
+          turboTimer = 3.2;
+          spawnBurst(0, 1.2, 0, 0x22d3ee, 28);
+          spawnPopup(0, 2.5, 0, '+300 БОСС!', 'gold');
+          showToast('Стая снесла пылесос! +300');
+          setCamReaction('assets/secret_1.jpg', 'ПОБЕДА!', 'assets/secret_1.mp4');
+          playSfx('levelup', 0.5);
+        } else {
+          lives = Math.max(0, lives - 1);
+          invulnTimer = 1.2;
+          shake = 0.6;
+          earPinTimer = 1.0;
+          spawnBurst(0, 1.2, 0, 0xf43f5e, 20);
+          showToast(`Пылесос сильнее! Нужна стая ×${e.userData.need}`, true);
+          setCamReaction('assets/secret_9.jpg', 'АЙ!', 'assets/secret_2.mp4');
+          playSfx('meow', 0.55);
+          updateHud();
+          if (lives <= 0) { endGame('Не хватило стаи на пылесос-босса'); return; }
+        }
+        scene.remove(e); entities.splice(i, 1); continue;
+      } else if (e.userData.type === 'slipper' || e.userData.type === 'box' || e.userData.type === 'laser') {
         const jumpClear = e.userData.type === 'slipper' ? playerY > 0.6 : playerY > 1.12;
-        if (!e.userData.hit && Math.abs(e.position.z) < 0.88 && Math.abs(e.position.x - playerX) < 0.92 && !jumpClear) {
+        if (!e.userData.hit && invulnTimer <= 0 && Math.abs(e.position.z) < 0.88 && Math.abs(e.position.x - playerX) < 0.92 && !jumpClear) {
           e.userData.hit = true;
           if (turboTimer > 0) {
             score += 30 * packCount;
@@ -2810,7 +3034,9 @@
             beep(520, 0.1, 'triangle', 0.075, 820);
           } else {
             lives = Math.max(0, lives - 1);
+            invulnTimer = 1.2;
             combo = 1;
+            playSfx('meow', 0.45);
             earPinTimer = 0.85;
             shake = 0.45;
             spawnBurst(playerX, 0.7, 0, 0xb83c4c, 12);
@@ -2852,7 +3078,8 @@
             spawnBurst(LANES[targetLane], 1.2, 0, 0xb24150, 14);
             spawnPopup(LANES[targetLane], 2.1, 0, prev <= 1 ? '-1 ❤️' : p.label, 'bad');
             showToast(lives <= 0 ? '0 жизней!' : (prev <= 1 ? `${p.label}! -1 жизнь` : `${p.label}! Стая: x${packCount}`), true);
-            setCamReaction('assets/secret_9.jpg', 'Ну зачем?!');
+            setCamReaction('assets/secret_9.jpg', 'Ну зачем?!', 'assets/secret_2.mp4');
+            playSfx('meow2', 0.45);
             beep(210, 0.24, 'sawtooth', 0.075, 110);
             updateHud();
             if (lives <= 0) {
@@ -2877,7 +3104,8 @@
           spawnBurst(LANES[targetLane], 1.2, 0, 0x3b8c60, 18);
           spawnPopup(LANES[targetLane], 2.2, 0, `+${60 * combo}`);
           showToast(`Верно! Комбо x${combo}, +1 кот и Тыгыдык!`);
-          setCamReaction('assets/secret_1.jpg', 'ГЕНИЙ!');
+          setCamReaction('assets/secret_1.jpg', 'ГЕНИЙ!', 'assets/secret_1.mp4');
+          playSfx('zoomies', 0.45);
           playChord([523, 659, 784, 1046], 0.14, 0.05);
         } else {
           wrongGates++;
