@@ -783,12 +783,18 @@
   const MAX_PACK = 99;
   const MAX_VISIBLE_MINIS = 24;
   const DIFF_CONFIG = {
-    '1': { label: 'Лёгкий',  baseSpeed: 9.2,  maxSpeed: 21, accel: 0.13, quizSlow: 0.52, startLives: 4, minSpawn: 0.94 },
-    '2': { label: 'Средний', baseSpeed: 11.0, maxSpeed: 26, accel: 0.20, quizSlow: 0.62, startLives: 3, minSpawn: 0.78 },
-    '3': { label: 'Сложный', baseSpeed: 12.6, maxSpeed: 31, accel: 0.27, quizSlow: 0.70, startLives: 3, minSpawn: 0.66 },
-    '4': { label: 'Хардкор', baseSpeed: 14.2, maxSpeed: 36, accel: 0.35, quizSlow: 0.76, startLives: 3, minSpawn: 0.56 }
+    '1': { label: 'Лёгкий',  baseSpeed: 9.2,  maxSpeed: 21, accel: 0.13, quizSlow: 0.52, startLives: 4, minSpawn: 0.94, scoreMult: 1.0 },
+    '2': { label: 'Средний', baseSpeed: 11.0, maxSpeed: 26, accel: 0.20, quizSlow: 0.62, startLives: 3, minSpawn: 0.78, scoreMult: 1.3 },
+    '3': { label: 'Сложный', baseSpeed: 12.6, maxSpeed: 31, accel: 0.27, quizSlow: 0.70, startLives: 3, minSpawn: 0.66, scoreMult: 1.6 },
+    '4': { label: 'Хардкор', baseSpeed: 14.2, maxSpeed: 36, accel: 0.35, quizSlow: 0.76, startLives: 3, minSpawn: 0.56, scoreMult: 2.0 }
   };
+  const WAVE_CYCLE = ['obstacles', 'adgate', 'obstacles', 'quiz', 'adgate', 'fish', 'obstacles', 'boss'];
   function getDiff() { return DIFF_CONFIG[currentGrade] || DIFF_CONFIG['1']; }
+  function addScore(base) {
+    const pts = Math.max(1, Math.round(base * getDiff().scoreMult));
+    score += pts;
+    return pts;
+  }
 
   // Deterministic pseudo-random helper for consistent textures
   function mulberry32(a) {
@@ -2406,24 +2412,69 @@
 
   let bossBolts = [];
 
-  function pickBossLanes(bd, avoidPlayer = false) {
-    const prevAtk = bd.attackLane;
-    const atkChoices = [0, 1, 2].filter(l => l !== prevAtk && (!avoidPlayer || l !== targetLane));
-    const pool = atkChoices.length ? atkChoices : [0, 1, 2].filter(l => l !== prevAtk);
-    bd.attackLane = pool[Math.floor(Math.random() * pool.length)];
-    const dangerChoices = [0, 1, 2].filter(l => l !== bd.attackLane);
-    if (dangerChoices.includes(targetLane) && Math.random() < 0.5) {
-      bd.dangerLane = targetLane;
+  function startBossDodgePhase(bd) {
+    bd.phase = 'dodge';
+    bd.phaseTimer = bd.dodgeDuration;
+    bd.pendingSlam = false;
+    if (bd.attackStrip) bd.attackStrip.visible = false;
+    if (bd.attackPad) bd.attackPad.visible = false;
+    if (bd.attackSign) bd.attackSign.visible = false;
+
+    const wantTwo = !(bd.hp === 3 && currentGrade === '1');
+    const lanes = [0, 1, 2];
+    const danger = [];
+    if (wantTwo) {
+      const pickPlayer = Math.random() < 0.72;
+      const first = pickPlayer ? targetLane : lanes[Math.floor(Math.random() * 3)];
+      danger.push(first);
+      const rest = lanes.filter(l => l !== first);
+      danger.push(rest[Math.floor(Math.random() * rest.length)]);
     } else {
-      bd.dangerLane = dangerChoices[Math.floor(Math.random() * dangerChoices.length)];
+      const first = Math.random() < 0.65 ? targetLane : lanes[Math.floor(Math.random() * 3)];
+      danger.push(first);
     }
-    if (bd.dangerStrip) bd.dangerStrip.position.x = LANES[bd.dangerLane];
-    if (bd.dangerBorder) bd.dangerBorder.position.x = LANES[bd.dangerLane];
-    if (bd.attackStrip) bd.attackStrip.position.x = LANES[bd.attackLane];
-    if (bd.attackPad) bd.attackPad.position.x = LANES[bd.attackLane];
-    if (bd.attackSign) bd.attackSign.position.x = LANES[bd.attackLane];
-    bd.roundTimer = bd.roundDuration;
-    bd.slamCooldown = 0.35;
+    bd.dangerLanes = danger;
+
+    if (bd.dangerStrip) {
+      bd.dangerStrip.visible = true;
+      bd.dangerStrip.position.x = LANES[danger[0]];
+    }
+    if (bd.dangerBorder) {
+      bd.dangerBorder.visible = true;
+      bd.dangerBorder.position.x = LANES[danger[0]];
+    }
+    if (bd.dangerStrip2) {
+      bd.dangerStrip2.visible = danger.length > 1;
+      if (danger.length > 1) bd.dangerStrip2.position.x = LANES[danger[1]];
+    }
+  }
+
+  function startBossStrikePhase(bd) {
+    bd.phase = 'strike';
+    bd.phaseTimer = bd.strikeDuration;
+    bd.pendingSlam = false;
+    if (bd.dangerStrip) bd.dangerStrip.visible = false;
+    if (bd.dangerBorder) bd.dangerBorder.visible = false;
+    if (bd.dangerStrip2) bd.dangerStrip2.visible = false;
+
+    const away = [0, 1, 2].filter(l => l !== bd.prevAttackLane && l !== targetLane);
+    const fallback = [0, 1, 2].filter(l => l !== bd.prevAttackLane);
+    const pool = away.length ? away : fallback;
+    bd.attackLane = pool[Math.floor(Math.random() * pool.length)];
+    bd.prevAttackLane = bd.attackLane;
+
+    if (bd.attackStrip) {
+      bd.attackStrip.visible = true;
+      bd.attackStrip.position.x = LANES[bd.attackLane];
+    }
+    if (bd.attackPad) {
+      bd.attackPad.visible = true;
+      bd.attackPad.position.x = LANES[bd.attackLane];
+    }
+    if (bd.attackSign) {
+      bd.attackSign.visible = true;
+      bd.attackSign.position.x = LANES[bd.attackLane];
+    }
   }
 
   function spawnBossBolts(fromX, fromY, toX, toY, toZ) {
@@ -2532,6 +2583,15 @@
     dangerBorder.position.set(LANES[1], 0.032, -4.5);
     bossArena.add(dangerBorder);
 
+    const dangerStrip2 = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.25, 14.5),
+      new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.48 })
+    );
+    dangerStrip2.rotation.x = -Math.PI / 2;
+    dangerStrip2.position.set(LANES[2], 0.04, -4.5);
+    dangerStrip2.visible = false;
+    bossArena.add(dangerStrip2);
+
     const attackStrip = new THREE.Mesh(
       new THREE.PlaneGeometry(2.25, 14.5),
       new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.55 })
@@ -2548,7 +2608,7 @@
     attackPad.position.set(LANES[0], 0.22, -1.2);
     bossArena.add(attackPad);
 
-    const signTex = makeGateTexture('⚡', 'ВСТАНЬ!', 'rgba(8,145,178,0.92)', '#0e7490', '#a5f3fc');
+    const signTex = makeGateTexture('⚡', 'ПРЫГНИ!', 'rgba(8,145,178,0.92)', '#0e7490', '#a5f3fc');
     const attackSign = new THREE.Mesh(
       new THREE.PlaneGeometry(2.0, 1.35),
       new THREE.MeshBasicMaterial({ map: signTex, transparent: true })
@@ -2558,26 +2618,32 @@
 
     scene.add(bossArena);
 
-    const roundDuration = currentGrade === '1' ? 2.6 : (currentGrade === '2' ? 2.25 : 1.95);
+    const hpMax = packCount >= 8 ? 2 : 3;
+    const dodgeDuration = currentGrade === '1' ? 1.35 : (currentGrade === '2' ? 1.15 : 0.95);
+    const strikeDuration = currentGrade === '1' ? 1.85 : (currentGrade === '2' ? 1.55 : 1.3);
     g.position.set(0, 0, z);
     g.userData = {
       type: 'boss',
       need,
-      hp: 3,
-      hpMax: 3,
+      hp: hpMax,
+      hpMax,
       active: false,
       resolved: false,
-      roundTimer: roundDuration,
-      roundDuration,
-      slamCooldown: 0.45,
-      dangerLane: 1,
+      phase: 'dodge',
+      phaseTimer: dodgeDuration,
+      dodgeDuration,
+      strikeDuration,
+      pendingSlam: false,
+      dangerLanes: [1],
       attackLane: 0,
-      roundsLeft: 6,
+      prevAttackLane: -1,
+      cyclesLeft: 7,
       brushL,
       brushR,
       bossArena,
       dangerStrip,
       dangerBorder,
+      dangerStrip2,
       attackStrip,
       attackPad,
       attackSign,
@@ -2598,7 +2664,11 @@
     activeBoss = g;
     scene.add(g);
     entities.push(g);
-    showToast('ПЫЛЕСОС! Уходи от красного, бей с синего!', true);
+    if (packCount >= 8) {
+      showToast(`Стая x${packCount} ослабила пылесос: всего 2 удара!`, true);
+    } else {
+      showToast('ПЫЛЕСОС! Уходи от красного, прыгай на синем!', true);
+    }
     playSfx('meow2', 0.45);
   }
 
@@ -2779,6 +2849,7 @@
   let combo = 1;
   let correctGates = 0;
   let wrongGates = 0;
+  let quizStreak = 0;
   let lossReason = '';
   let turboTimer = 0;
   let earPinTimer = 0;
@@ -2802,7 +2873,9 @@
       correctGates,
       wrongGates,
       turboTimer,
-      activeBoss: activeBoss ? { hp: activeBoss.userData.hp, hpMax: activeBoss.userData.hpMax, roundTimer: Number(activeBoss.userData.roundTimer.toFixed(2)), active: activeBoss.userData.active, attackLane: activeBoss.userData.attackLane, dangerLane: activeBoss.userData.dangerLane } : null,
+      quizStreak,
+      scoreMult: getDiff().scoreMult,
+      activeBoss: activeBoss ? { hp: activeBoss.userData.hp, hpMax: activeBoss.userData.hpMax, phase: activeBoss.userData.phase, phaseTimer: Number(activeBoss.userData.phaseTimer.toFixed(2)), active: activeBoss.userData.active, attackLane: activeBoss.userData.attackLane, dangerLanes: activeBoss.userData.dangerLanes } : null,
       inTutorial,
       tutStep,
       speed: Number(speed.toFixed(2)),
@@ -2892,6 +2965,7 @@
   }
 
   elBest.textContent = best;
+  refreshMenuBestLine();
   if (controlsHint) controlsHint.classList.add('hide-hint');
   ovBest.textContent = `Рекорд: ${best} · Макс. стая: x${bestPack}`;
 
@@ -2991,6 +3065,24 @@
     if (bossBar) bossBar.classList.remove('show');
   }
 
+  function healOneLife(reasonText) {
+    const maxLives = getDiff().startLives;
+    if (lives < maxLives) {
+      lives++;
+      updateHud();
+      spawnPopup(playerX, 2.4, 0, '+1 ❤️', 'gold');
+      showToast(reasonText);
+      return true;
+    }
+    return false;
+  }
+
+  function refreshMenuBestLine() {
+    if (ovBest && state === 'menu') {
+      ovBest.textContent = `Рекорд: ${best} · Макс. стая: x${bestPack} · Очки ×${getDiff().scoreMult.toFixed(1)}`;
+    }
+  }
+
   function updateHud() {
     elScore.textContent = score;
     elPack.textContent = packCount;
@@ -3079,6 +3171,7 @@
     combo = 1;
     correctGates = 0;
     wrongGates = 0;
+    quizStreak = 0;
     lossReason = '';
     turboTimer = 0;
     earPinTimer = 0;
@@ -3094,7 +3187,14 @@
     sayan.rotation.y = 0;
     sayan.position.set(0, 0, 0);
     setCamReaction('assets/photo_face_closeup.jpg', 'Погнали!');
-    const testBoss = new URLSearchParams(window.location.search).get('testBoss') === '1';
+    const urlParams = new URLSearchParams(window.location.search);
+    const testBoss = urlParams.get('testBoss') === '1';
+    const testPackVal = Number(urlParams.get('pack') || 0);
+    if (testBoss && testPackVal > 1) {
+      packCount = Math.min(MAX_PACK, testPackVal);
+      maxPack = Math.max(maxPack, packCount);
+      syncPackVisuals();
+    }
     const runTut = !testBoss && (forceTutorial === true || !tutDone);
     if (runTut) {
       inTutorial = true;
@@ -3148,7 +3248,7 @@
     stWrong.textContent = String(wrongGates);
     stMaxPack.textContent = `x${maxPack}`;
     stBest.textContent = String(best);
-    ovBest.textContent = `Лучший рекорд: ${best} · Лучшая стая: x${bestPack}`;
+    ovBest.textContent = `Лучший рекорд: ${best} · Лучшая стая: x${bestPack} · Очки ×${getDiff().scoreMult.toFixed(1)}`;
     startBtn.textContent = 'ЕЩЁ РАЗ!';
     overlay.classList.remove('hidden');
     overlay.classList.add('is-over');
@@ -3195,6 +3295,9 @@
       tutWait = 0.9;
       playChord([523, 659], 0.1, 0.05);
       showToast('Супер прыжок!');
+    }
+    if (activeBoss && activeBoss.userData.active && activeBoss.userData.phase === 'strike') {
+      activeBoss.userData.pendingSlam = true;
     }
   }
 
@@ -3245,6 +3348,7 @@
     if (!btn) return;
     currentGrade = btn.dataset.g;
     document.querySelectorAll('.gbtn').forEach(b => b.classList.toggle('active', b === btn));
+    refreshMenuBestLine();
   });
 
   window.addEventListener('resize', () => {
@@ -3497,20 +3601,21 @@
     spawnTimer -= dt;
     if (!inTutorial && spawnTimer <= 0 && !activeQuizGate && !activeBoss) {
       waveCount++;
-      if (waveCount % 8 === 0) {
+      const waveKind = WAVE_CYCLE[(waveCount - 1) % WAVE_CYCLE.length];
+      if (waveKind === 'boss') {
         spawnVacuumBoss(-52);
         spawnTimer = 2.9;
-      } else if (waveCount % 6 === 0) {
+      } else if (waveKind === 'fish') {
         for (let l = 0; l < 3; l++) {
           for (let t = 0; t < 4; t++) spawnTreat(l, -44 - t * 2.6);
         }
         showToast('Рыбная волна! Хватай всё!');
         playSfx('treat', 0.45);
         spawnTimer = 2.0;
-      } else if (waveCount % 5 === 0) {
+      } else if (waveKind === 'quiz') {
         spawnQuizGateRow(-48);
         spawnTimer = 2.5;
-      } else if (waveCount % 3 === 0) {
+      } else if (waveKind === 'adgate') {
         spawnAdGateRow(-46);
         spawnTimer = 2.0;
       } else {
@@ -3535,7 +3640,7 @@
     }
 
     if (!inTutorial && Math.random() < dt * 7) {
-      score += 1 * Math.min(10, Math.max(1, packCount)) * combo;
+      addScore(1 * Math.min(10, Math.max(1, packCount)) * combo);
       updateHud();
     }
 
@@ -3570,8 +3675,7 @@
         e.position.y = 0.85 + Math.sin(time * 4.8 + i) * 0.13;
         if (!e.userData.hit && Math.abs(e.position.z) < 0.95 && Math.abs(e.position.x - playerX) < 1.0) {
           e.userData.hit = true;
-          const pts = 15 * combo * Math.min(5, packCount);
-          score += pts;
+          const pts = addScore(15 * combo * Math.min(5, packCount));
           spawnBurst(e.position.x, e.position.y, 0, 0xe8ab45, 9);
           spawnPopup(e.position.x, 1.8, 0, `+${pts}`, 'gold');
           showToast(`+${pts} игрушка!`);
@@ -3597,104 +3701,120 @@
             }
           }
           if (bd.bossArena) bd.bossArena.visible = true;
-          pickBossLanes(bd, true);
+          startBossDodgePhase(bd);
           if (bossBar) bossBar.classList.add('show');
-          showToast('Встань на СИНИЙ луч ⚡ чтобы ударить!');
+          showToast('Уйди с КРАСНОЙ полосы!');
         }
         if (bd.active) {
           bd.recoilZ *= Math.pow(0.02, dt);
           e.position.z += ((-12.5 - bd.recoilZ) - e.position.z) * Math.min(1, dt * 8);
-          e.position.x += (LANES[bd.dangerLane] * 0.45 - e.position.x) * Math.min(1, dt * 5);
-          if (bd.brushL) bd.brushL.rotation.y += dt * 14;
-          if (bd.brushR) bd.brushR.rotation.y -= dt * 14;
+          bd.phaseTimer -= dt;
 
-          if (bd.attackPad) {
-            const ps = 0.92 + Math.sin(time * 9) * 0.14;
-            bd.attackPad.scale.setScalar(ps);
-          }
-          if (bd.attackSign) {
-            bd.attackSign.position.y = 1.25 + Math.sin(time * 5) * 0.1;
-          }
-          if (bd.dangerStrip) {
-            const urgency = 1 - Math.max(0, bd.roundTimer / bd.roundDuration);
-            bd.dangerStrip.material.opacity = 0.34 + urgency * 0.42 + Math.sin(time * (8 + urgency * 14)) * 0.12;
-          }
+          if (bd.phase === 'dodge') {
+            const aimX = LANES[bd.dangerLanes[0]] * 0.4;
+            e.position.x += (aimX - e.position.x) * Math.min(1, dt * 5);
+            e.rotation.z *= Math.pow(0.05, dt);
+            if (bd.brushL) bd.brushL.rotation.y += dt * 16;
+            if (bd.brushR) bd.brushR.rotation.y -= dt * 16;
 
-          if (bossFill) bossFill.style.width = Math.max(0, (bd.hp / bd.hpMax) * 100) + '%';
-          if (bossLbl) bossLbl.textContent = `ПЫЛЕСОС: ${bd.hp}/${bd.hpMax} · Беги на СИНИЙ ⚡`;
+            const urgency = 1 - Math.max(0, bd.phaseTimer / bd.dodgeDuration);
+            const alpha = 0.34 + urgency * 0.46 + Math.sin(time * (9 + urgency * 16)) * 0.12;
+            if (bd.dangerStrip) bd.dangerStrip.material.opacity = alpha;
+            if (bd.dangerStrip2 && bd.dangerStrip2.visible) bd.dangerStrip2.material.opacity = alpha;
 
-          bd.slamCooldown -= dt;
-          bd.roundTimer -= dt;
+            if (bossFill) bossFill.style.width = Math.max(0, (bd.hp / bd.hpMax) * 100) + '%';
+            if (bossLbl) bossLbl.textContent = `ПЫЛЕСОС ${bd.hp}/${bd.hpMax}: Уйди с КРАСНОГО! (${Math.max(0, bd.phaseTimer).toFixed(1)}s)`;
 
-          // Check Cyan Slam: player steers onto the glowing cyan lane!
-          if (bd.slamCooldown <= 0 && targetLane === bd.attackLane && Math.abs(playerX - LANES[bd.attackLane]) < 0.75) {
-            bd.hp--;
-            bd.recoilZ = 2.4;
-            shake = 0.42;
-            squash = -0.28;
-            spawnBossBolts(playerX, playerY, e.position.x, 0.85, e.position.z);
-            spawnBurst(e.position.x, 1.0, e.position.z + 1.2, 0x22d3ee, 16);
-            score += 120 + Math.min(80, packCount * 10);
-            spawnPopup(LANES[targetLane], 2.2, -1, '⚡ УДАР!', 'gold');
-            setCamReaction('assets/secret_1.jpg', 'УДАР!', 'assets/secret_1.mp4');
-            playChord([523, 784, 1046], 0.14, 0.06);
-            updateHud();
-
-            if (bd.hp <= 0) {
-              bd.resolved = true;
-              if (bd.bossArena) scene.remove(bd.bossArena);
-              activeBoss = null;
-              if (bossBar) bossBar.classList.remove('show');
-              const spent = Math.min(5, Math.max(1, Math.floor(packCount * 0.3)));
-              packCount = Math.max(1, packCount - spent);
-              syncPackVisuals();
-              score += 400;
-              turboTimer = 3.8;
-              spawnTimer = 2.2;
-              spawnBurst(e.position.x, 1.2, e.position.z, 0x22d3ee, 20);
-              spawnBurst(e.position.x, 1.5, e.position.z, 0xf5b942, 16);
-              spawnPopup(0, 2.5, 0, '+400 ПОБЕДА!', 'gold');
-              showToast('Пылесос разбит! ТЫГЫДЫК!');
-              setCamReaction('assets/secret_1.jpg', 'ПОБЕДА!', 'assets/secret_1.mp4');
-              playSfx('levelup', 0.55);
-              updateHud();
-              scene.remove(e);
-              entities.splice(i, 1);
-              continue;
-            } else {
-              pickBossLanes(bd);
-            }
-          } else if (bd.roundTimer <= 0) {
-            // Vacuum fires down the red lane!
-            spawnBurst(LANES[bd.dangerLane], 0.7, -2.5, 0xf43f5e, 18);
-            if (targetLane === bd.dangerLane && invulnTimer <= 0) {
-              lives = Math.max(0, lives - 1);
-              invulnTimer = 1.25;
-              earPinTimer = 1.0;
-              shake = 0.55;
-              showToast('Попал под красный луч! -1 жизнь', true);
-              setCamReaction('assets/secret_9.jpg', 'АЙ!', 'assets/secret_2.mp4');
-              playSfx('meow', 0.55);
-              updateHud();
-              if (lives <= 0) {
-                if (bd.bossArena) scene.remove(bd.bossArena);
-                endGame('Попал под атаку пылесоса-босса');
-                return;
+            if (bd.phaseTimer <= 0) {
+              bd.dangerLanes.forEach(dl => spawnBurst(LANES[dl], 0.7, -2.5, 0xf43f5e, 14));
+              if (bd.dangerLanes.includes(targetLane) && invulnTimer <= 0) {
+                lives = Math.max(0, lives - 1);
+                invulnTimer = 1.25;
+                earPinTimer = 1.0;
+                shake = 0.55;
+                showToast('Попал под красный луч! -1 жизнь', true);
+                setCamReaction('assets/secret_9.jpg', 'АЙ!', 'assets/secret_2.mp4');
+                playSfx('meow', 0.55);
+                updateHud();
+                if (lives <= 0) {
+                  if (bd.bossArena) scene.remove(bd.bossArena);
+                  endGame('Попал под атаку пылесоса-босса');
+                  return;
+                }
               }
+              startBossStrikePhase(bd);
             }
-            bd.roundsLeft--;
-            if (bd.roundsLeft <= 0) {
-              bd.resolved = true;
-              if (bd.bossArena) scene.remove(bd.bossArena);
-              activeBoss = null;
-              if (bossBar) bossBar.classList.remove('show');
-              spawnTimer = 2.0;
-              showToast('Пылесос уехал!');
-              scene.remove(e);
-              entities.splice(i, 1);
-              continue;
+          } else {
+            // Overheated strike window: jump on the cyan lane to slam!
+            e.rotation.z = Math.sin(time * 22) * 0.08;
+            if (bd.brushL) bd.brushL.rotation.y += dt * 4;
+            if (bd.brushR) bd.brushR.rotation.y -= dt * 4;
+            if (bd.attackPad) bd.attackPad.scale.setScalar(0.95 + Math.sin(time * 11) * 0.16);
+            if (bd.attackSign) bd.attackSign.position.y = 1.25 + Math.sin(time * 7) * 0.12;
+
+            if (bossFill) bossFill.style.width = Math.max(0, (bd.hp / bd.hpMax) * 100) + '%';
+            if (bossLbl) bossLbl.textContent = `ПЫЛЕСОС ${bd.hp}/${bd.hpMax}: ПРЫГНИ на СИНЕЙ ⚡! (${Math.max(0, bd.phaseTimer).toFixed(1)}s)`;
+
+            const onCyan = targetLane === bd.attackLane && Math.abs(playerX - LANES[bd.attackLane]) < 0.85;
+            if (onCyan && (isJumping || bd.pendingSlam)) {
+              bd.pendingSlam = false;
+              bd.hp--;
+              bd.recoilZ = 2.6;
+              shake = 0.45;
+              e.rotation.z = 0;
+              spawnBossBolts(playerX, playerY, e.position.x, 0.85, e.position.z);
+              spawnBurst(e.position.x, 1.0, e.position.z + 1.2, 0x22d3ee, 18);
+              const slamPts = addScore(150 + Math.min(100, packCount * 10));
+              spawnPopup(LANES[targetLane], 2.3, -1, `⚡ УДАР! +${slamPts}`, 'gold');
+              setCamReaction('assets/secret_1.jpg', 'УДАР!', 'assets/secret_1.mp4');
+              playChord([523, 784, 1046], 0.14, 0.06);
+              updateHud();
+
+              if (bd.hp <= 0) {
+                bd.resolved = true;
+                if (bd.bossArena) scene.remove(bd.bossArena);
+                activeBoss = null;
+                if (bossBar) bossBar.classList.remove('show');
+                const spent = Math.min(3, Math.max(0, packCount - 2));
+                packCount = Math.max(1, packCount - spent);
+                syncPackVisuals();
+                const winPts = addScore(400);
+                turboTimer = 3.8;
+                spawnTimer = 2.2;
+                spawnBurst(e.position.x, 1.2, e.position.z, 0x22d3ee, 20);
+                spawnBurst(e.position.x, 1.5, e.position.z, 0xf5b942, 16);
+                spawnPopup(0, 2.5, 0, `+${winPts} ПОБЕДА!`, 'gold');
+                if (!healOneLife('Пылесос разбит! +1 ❤️ и ТЫГЫДЫК!')) {
+                  showToast('Пылесос разбит! ТЫГЫДЫК!');
+                }
+                setCamReaction('assets/secret_1.jpg', 'ПОБЕДА!', 'assets/secret_1.mp4');
+                playSfx('levelup', 0.55);
+                updateHud();
+                scene.remove(e);
+                entities.splice(i, 1);
+                continue;
+              } else {
+                startBossDodgePhase(bd);
+              }
+            } else if (bd.phaseTimer <= 0) {
+              bd.pendingSlam = false;
+              showToast('Окно удара закрылось!', true);
+              bd.cyclesLeft--;
+              if (bd.cyclesLeft <= 0) {
+                bd.resolved = true;
+                if (bd.bossArena) scene.remove(bd.bossArena);
+                activeBoss = null;
+                if (bossBar) bossBar.classList.remove('show');
+                spawnTimer = 2.0;
+                showToast('Пылесос уехал!');
+                scene.remove(e);
+                entities.splice(i, 1);
+                continue;
+              } else {
+                startBossDodgePhase(bd);
+              }
             } else {
-              pickBossLanes(bd);
+              bd.pendingSlam = false;
             }
           }
         }
@@ -3712,7 +3832,7 @@
               continue;
             }
           } else if (turboTimer > 0) {
-            score += 30 * packCount;
+            addScore(30 * Math.min(10, packCount));
             spawnBurst(e.position.x, 0.6, 0, 0xf2b544, 12);
             showToast('Разнёс в тыгыдыке!');
             beep(520, 0.1, 'triangle', 0.075, 820);
@@ -3749,7 +3869,7 @@
           syncPackVisuals();
 
           if (p.isGood) {
-            score += 25 * Math.min(5, packCount);
+            addScore(25 * Math.min(5, packCount));
             spawnBurst(LANES[targetLane], 1.2, 0, 0x3b8c60, 14);
             spawnPopup(LANES[targetLane], 2.1, 0, p.label);
             showToast(`${p.label}! Стая: x${packCount} (было x${prev})`);
@@ -3810,10 +3930,22 @@
             if (packCount > maxPack) maxPack = packCount;
             syncPackVisuals();
             turboTimer = 2.6;
-            score += 60 * combo;
+            const qPts = addScore(60 * combo);
+            quizStreak++;
             spawnBurst(LANES[targetLane], 1.2, 0, 0x3b8c60, 18);
-            spawnPopup(LANES[targetLane], 2.2, 0, `+${60 * combo}`);
-            showToast(`Верно! Комбо x${combo}, +1 кот и Тыгыдык!`);
+            spawnPopup(LANES[targetLane], 2.2, 0, `+${qPts}`);
+            if (quizStreak >= 3) {
+              quizStreak = 0;
+              if (!healOneLife('Серия из 3 примеров: +1 ❤️!')) {
+                packCount = Math.min(MAX_PACK, packCount + 2);
+                if (packCount > maxPack) maxPack = packCount;
+                syncPackVisuals();
+                addScore(150);
+                showToast('Серия x3! +2 кота и бонус!');
+              }
+            } else {
+              showToast(`Верно! Комбо x${combo}, +1 кот и Тыгыдык!`);
+            }
             setCamReaction('assets/secret_1.jpg', 'ГЕНИЙ!', 'assets/secret_1.mp4');
             playSfx('zoomies', 0.45);
             playChord([523, 659, 784, 1046], 0.14, 0.05);
@@ -3829,6 +3961,7 @@
           continue;
         } else {
           wrongGates++;
+          quizStreak = 0;
           combo = 1;
           earPinTimer = 1.05;
           lives = Math.max(0, lives - 1);
