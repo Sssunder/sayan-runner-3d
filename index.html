@@ -1600,23 +1600,23 @@
     const bodyPivot = new THREE.Group();
     cat.add(bodyPivot);
 
-    // Slender, graceful kitten torso (soft tabby pattern painted directly on bodyFurTex, zero protruding bars)
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.265, 0.62, 12, 20), furBody);
+    // Sleek, athletic, slender kitten torso (fit, agile silhouette!)
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.205, 0.72, 12, 20), furBody);
     torso.rotation.x = Math.PI / 2;
-    torso.scale.set(0.98, 1.0, 0.94);
-    torso.position.set(0, 0.5, 0.04);
+    torso.scale.set(0.82, 1.06, 0.84);
+    torso.position.set(0, 0.56, 0.04);
     torso.castShadow = false;
     bodyPivot.add(torso);
 
-    // Subtle soft light-grey chest ruff smoothly blended into torso
-    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.23, 16, 12), furSoftLight);
-    chest.scale.set(0.88, 0.9, 0.78);
-    chest.position.set(0, 0.5, -0.37);
+    // Trim light-grey chest ruff smoothly blended into torso
+    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.175, 16, 12), furSoftLight);
+    chest.scale.set(0.78, 0.84, 0.72);
+    chest.position.set(0, 0.56, -0.41);
     bodyPivot.add(chest);
 
-    // Smooth slender neck connecting body and head seamlessly
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.195, 0.24, 14), furSolid);
-    neck.position.set(0, 0.67, -0.43);
+    // Graceful slender neck connecting body and head seamlessly
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.155, 0.28, 14), furSolid);
+    neck.position.set(0, 0.71, -0.45);
     neck.rotation.x = 0.34;
     bodyPivot.add(neck);
 
@@ -1629,7 +1629,7 @@
     // Rotate so u = 0.5 (painted soft forehead M and pale muzzle gradient) faces straight forward (-Z)
     cranium.rotation.y = Math.PI / 2;
     // Local X -> world Z (gentle elongation), local Z -> world X (neat proportion)
-    cranium.scale.set(1.05, 0.93, 1.02);
+    cranium.scale.set(1.06, 0.94, 0.9);
     cranium.castShadow = false;
     head.add(cranium);
 
@@ -1875,7 +1875,7 @@
     cat.add(bodyPivot);
 
     const body = new THREE.Mesh(miniGeo.body, miniMat.fur);
-    body.scale.set(0.92, 0.85, 1.38);
+    body.scale.set(0.72, 0.74, 1.48);
     body.position.set(0, 0.32, 0);
     bodyPivot.add(body);
 
