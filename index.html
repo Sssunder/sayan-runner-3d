@@ -643,7 +643,285 @@
     border-color: #bae6fd;
     box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
   }
+  .menu-row {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 9px;
+  }
+  .menu-row #daily-btn {
+    flex: 1.35;
+    width: auto;
+    margin: 0;
+  }
+  #lb-open-btn {
+    flex: 1;
+    margin: 0;
+    padding: 7px 10px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(56, 189, 248, 0.55);
+    background: rgba(14, 42, 62, 0.9);
+    color: #e0f2fe;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  #lb-open-btn:active { transform: scale(0.98); }
   #overlay.is-over #daily-btn, #overlay.has-challenge #daily-btn { display: none; }
+  #lb-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: rgba(5, 13, 22, 0.78);
+  }
+  #lb-overlay.hidden { display: none; }
+  #lb-panel {
+    width: min(440px, 100%);
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border-radius: 20px;
+    background: linear-gradient(180deg, rgba(13, 27, 42, 0.98), rgba(8, 19, 31, 0.98));
+    border: 1.5px solid rgba(212, 168, 86, 0.52);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+    color: #f8fafc;
+    overflow: hidden;
+  }
+  .lb-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .lb-head-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .lb-head h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 900;
+    color: #fde68a;
+    white-space: nowrap;
+  }
+  #lb-status {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.4);
+    background: rgba(30, 41, 59, 0.85);
+    color: #cbd5e1;
+    white-space: nowrap;
+  }
+  #lb-status.online {
+    border-color: rgba(34, 197, 94, 0.6);
+    background: rgba(20, 83, 45, 0.72);
+    color: #bbf7d0;
+  }
+  #lb-close-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.45);
+    background: rgba(15, 23, 42, 0.85);
+    color: #e2e8f0;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .lb-profile {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #lb-avatar-btn {
+    width: 38px;
+    height: 36px;
+    border-radius: 11px;
+    border: 1.5px solid rgba(56, 189, 248, 0.5);
+    background: rgba(12, 34, 52, 0.92);
+    font-size: 19px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  #lb-name-input {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0 11px;
+    border-radius: 11px;
+    border: 1.5px solid rgba(212, 168, 86, 0.42);
+    background: rgba(10, 22, 34, 0.95);
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 700;
+    outline: none;
+  }
+  #lb-name-input:focus { border-color: #38bdf8; }
+  #lb-refresh-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    border: 1px solid rgba(148, 163, 184, 0.4);
+    background: rgba(18, 35, 50, 0.9);
+    color: #e2e8f0;
+    font-size: 15px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .lb-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .lb-tab {
+    padding: 7px 8px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(148, 163, 184, 0.35);
+    background: rgba(15, 29, 44, 0.9);
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .lb-tab.active {
+    border-color: #38bdf8;
+    background: linear-gradient(90deg, rgba(14, 116, 144, 0.92), rgba(56, 189, 248, 0.88));
+    color: #06202b;
+  }
+  .lb-grades {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .lb-gbtn {
+    flex: 1 0 auto;
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 168, 86, 0.32);
+    background: rgba(14, 27, 40, 0.88);
+    color: #cbd5e1;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .lb-gbtn.active {
+    border-color: #fbbf24;
+    background: rgba(245, 158, 11, 0.24);
+    color: #fde68a;
+  }
+  #lb-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+    max-height: 44vh;
+    padding-right: 2px;
+  }
+  .lb-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 9px;
+    border-radius: 12px;
+    background: rgba(18, 34, 51, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    min-width: 0;
+  }
+  .lb-row.me {
+    border-color: rgba(56, 189, 248, 0.72);
+    background: rgba(12, 48, 72, 0.78);
+  }
+  .lb-rank {
+    width: 24px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 900;
+    color: #cbd5e1;
+    flex-shrink: 0;
+  }
+  .lb-av {
+    font-size: 18px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .lb-main {
+    flex: 1;
+    min-width: 0;
+  }
+  .lb-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lb-name .lb-you {
+    color: #7dd3fc;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .lb-sub {
+    font-size: 10px;
+    color: #94a3b8;
+    font-weight: 700;
+  }
+  .lb-score {
+    text-align: right;
+    font-size: 13px;
+    font-weight: 900;
+    color: #fde68a;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .lb-ghost-btn {
+    padding: 5px 8px;
+    border-radius: 10px;
+    border: 1px solid #38bdf8;
+    background: rgba(14, 116, 144, 0.85);
+    color: #e0f2fe;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .lb-ghost-btn:active { transform: scale(0.95); }
+  .lb-empty {
+    padding: 18px 10px;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  #lb-foot {
+    font-size: 10px;
+    color: #94a3b8;
+    text-align: center;
+    line-height: 1.35;
+  }
+  @media (max-width: 600px) {
+    .menu-row { margin-bottom: 7px; }
+    #lb-open-btn { padding: 6px 8px; font-size: 11px; }
+    #lb-panel { padding: 11px; border-radius: 16px; }
+    .lb-head h2 { font-size: 15px; }
+    #lb-status { font-size: 9px; padding: 2px 6px; }
+    .lb-row { gap: 6px; padding: 6px 7px; }
+    .lb-score { font-size: 12px; }
+    .lb-ghost-btn { padding: 4px 7px; }
+  }
   #challenge-share-box {
     display: none;
     flex-direction: column;
@@ -703,7 +981,7 @@
       <div class="pill pill-turbo" id="turbo-pill" style="display:none">ТЫГЫДЫК!</div>
     </div>
     <div class="right-group">
-      <div class="pill">🏆 <span id="best">0</span></div>
+      <button class="pill hud-btn" id="lb-hud-btn" type="button" title="Таблица лидеров" style="width:auto;padding:0 11px;gap:5px">🏆 <span id="best">0</span></button>
       <button class="pill hud-btn" id="mute-btn" type="button" title="Звук (M)">🔊</button>
       <button class="pill hud-btn" id="pause-btn" type="button" title="Пауза (Esc/P)">⏸</button>
     </div>
@@ -752,7 +1030,10 @@
       <button class="gbtn" data-g="3" type="button">Сложный</button>
       <button class="gbtn" data-g="4" type="button">Хардкор</button>
     </div>
-    <button id="daily-btn" type="button">📅 Забег дня (общая трасса)</button>
+    <div class="menu-row">
+      <button id="daily-btn" type="button">📅 Забег дня (общая трасса)</button>
+      <button id="lb-open-btn" type="button">🏆 Лидеры</button>
+    </div>
     <button class="action-btn" id="start-btn" type="button">ПОГНАЛИ!</button>
     <button id="share-btn" type="button">📤 Поделиться рекордом</button>
     <div id="challenge-share-box"><input id="player-name-input" type="text" maxlength="14" placeholder="Твоё имя для тени"><button id="challenge-btn" type="button">👻 Бросить вызов (ссылка с тенью)</button></div>
@@ -767,6 +1048,36 @@
     <p class="sub">Саян переводит дух на ковре.</p>
     <button class="action-btn" id="resume-btn" type="button">ПРОДОЛЖИТЬ</button>
     <button class="action-btn secondary" id="restart-btn" type="button">НАЧАТЬ ЗАНОВО</button>
+  </div>
+</div>
+
+<div id="lb-overlay" class="hidden" role="dialog" aria-label="Таблица лидеров">
+  <div id="lb-panel">
+    <div class="lb-head">
+      <div class="lb-head-left">
+        <h2>🏆 Таблица лидеров</h2>
+        <span id="lb-status">📦 Локальный топ</span>
+      </div>
+      <button id="lb-close-btn" type="button" title="Закрыть">✕</button>
+    </div>
+    <div class="lb-profile">
+      <button id="lb-avatar-btn" type="button" title="Сменить аватар">🐱</button>
+      <input id="lb-name-input" type="text" maxlength="14" placeholder="Твоё имя">
+      <button id="lb-refresh-btn" type="button" title="Обновить">🔄</button>
+    </div>
+    <div class="lb-tabs">
+      <button id="lb-tab-all" class="lb-tab active" type="button">🏆 Общий топ</button>
+      <button id="lb-tab-daily" class="lb-tab" type="button">📅 Забег дня</button>
+    </div>
+    <div class="lb-grades" id="lb-grade-row">
+      <button class="lb-gbtn active" data-lbg="all" type="button">Все</button>
+      <button class="lb-gbtn" data-lbg="1" type="button">Лёгкий</button>
+      <button class="lb-gbtn" data-lbg="2" type="button">Средний</button>
+      <button class="lb-gbtn" data-lbg="3" type="button">Сложный</button>
+      <button class="lb-gbtn" data-lbg="4" type="button">Хардкор</button>
+    </div>
+    <div id="lb-list"></div>
+    <div id="lb-foot">Нажми 👻 рядом с игроком, чтобы обогнать его 3D-тень на той же трассе.</div>
   </div>
 </div>
 
@@ -2048,7 +2359,7 @@
       ep.add(inner);
 
       head.add(ep);
-      earPivots.push({ pivot: ep, baseRotZ, side: idx === 0 ? -1 : 1 });
+      earPivots.push({ pivot: ep, baseRotZ, baseY: 0.215, baseZ: -0.015, side: idx === 0 ? -1 : 1 });
     });
 
     // Neat slender legs & compact plush paws with tiny pink paw pads
@@ -2138,6 +2449,7 @@
       aura,
       eyelids,
       earPivots,
+      earPinCur: 0,
       blinkTimer: 1.8 + Math.random() * 2.2,
       blinkProgress: 0
     };
@@ -3164,6 +3476,13 @@
       recordedCount: recordedDigits.length,
       lastChallengeUrl,
       getChallengeUrl: () => buildChallengeUrl(),
+      earPinCur: Number((sayan.userData.earPinCur || 0).toFixed(3)),
+      earRotZ: Number(sayan.userData.earPivots[0].pivot.rotation.z.toFixed(3)),
+      earRotY: Number(sayan.userData.earPivots[0].pivot.rotation.y.toFixed(3)),
+      earRotX: Number(sayan.userData.earPivots[0].pivot.rotation.x.toFixed(3)),
+      lbOnline,
+      lbOpen: !!(lbOverlay && !lbOverlay.classList.contains('hidden')),
+      lbCount: lastRenderedLbCount,
       activeBoss: activeBoss ? { hp: activeBoss.userData.hp, hpMax: activeBoss.userData.hpMax, phase: activeBoss.userData.phase, phaseTimer: Number(activeBoss.userData.phaseTimer.toFixed(2)), active: activeBoss.userData.active, attackLane: activeBoss.userData.attackLane, dangerLanes: activeBoss.userData.dangerLanes } : null,
       inTutorial,
       tutStep,
@@ -3204,6 +3523,273 @@
   const challengeShareBox = document.getElementById('challenge-share-box');
   const playerNameInput = document.getElementById('player-name-input');
   const challengeBtn = document.getElementById('challenge-btn');
+  const lbOverlay = document.getElementById('lb-overlay');
+  const lbOpenBtn = document.getElementById('lb-open-btn');
+  const lbHudBtn = document.getElementById('lb-hud-btn');
+  const lbCloseBtn = document.getElementById('lb-close-btn');
+  const lbStatus = document.getElementById('lb-status');
+  const lbAvatarBtn = document.getElementById('lb-avatar-btn');
+  const lbNameInput = document.getElementById('lb-name-input');
+  const lbRefreshBtn = document.getElementById('lb-refresh-btn');
+  const lbTabAll = document.getElementById('lb-tab-all');
+  const lbTabDaily = document.getElementById('lb-tab-daily');
+  const lbList = document.getElementById('lb-list');
+  const lbFoot = document.getElementById('lb-foot');
+
+  const LB_AVATARS = ['🐱','🐈','🐈‍⬛','🦁','🐯','🦊','🐺','🐻','🐼','🐨','🐰','🦄','🐲','🐾','⚡','🔥','👑'];
+  const LB_LOCAL_KEY = 'sayan_runner_lb_local_v1';
+  const LB_DEVICE_KEY = 'sayan_runner_device_id';
+  const LB_AVATAR_KEY = 'sayan_runner_avatar';
+  const LB_DEFAULT_API = 'https://ngsonqwylcwcziwxurkc.supabase.co/functions/v1/sayan-runner';
+  const LB_API = (() => {
+    try {
+      const isLocalHost = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
+      const custom = isLocalHost ? new URLSearchParams(window.location.search).get('lbApi') : null;
+      if (custom && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(custom)) return custom.replace(/\/$/, '');
+    } catch (_) {}
+    return LB_DEFAULT_API;
+  })();
+  const LB_GRADE_LABELS = { '1': 'Лёгкий', '2': 'Средний', '3': 'Сложный', '4': 'Хардкор' };
+  let playerAvatar = LB_AVATARS.includes(localStorage.getItem(LB_AVATAR_KEY)) ? localStorage.getItem(LB_AVATAR_KEY) : '🐱';
+  let lbDeviceId = localStorage.getItem(LB_DEVICE_KEY) || '';
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(lbDeviceId)) {
+    lbDeviceId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : ('dev_' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36));
+    try { localStorage.setItem(LB_DEVICE_KEY, lbDeviceId); } catch (_) {}
+  }
+  let lbMode = 'all';
+  let lbGradeFilter = 'all';
+  let lbOnline = false;
+  let lastRenderedLbCount = 0;
+  let lbReqSeq = 0;
+
+  function loadLocalLeaderboard() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(LB_LOCAL_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  }
+  function saveLocalLeaderboard(arr) {
+    try { localStorage.setItem(LB_LOCAL_KEY, JSON.stringify(arr.slice(0, 60))); } catch (_) {}
+  }
+  function upsertLocalLeaderboard(entry) {
+    const list = loadLocalLeaderboard();
+    const keyMatch = (e) => (
+      e.mode === entry.mode &&
+      Number(e.grade) === Number(entry.grade) &&
+      Number(e.dailySeed || 0) === Number(entry.dailySeed || 0) &&
+      (entry.isMe ? !!e.isMe : (!e.isMe && e.id === entry.id))
+    );
+    const idx = list.findIndex(keyMatch);
+    if (idx >= 0) {
+      const prev = list[idx];
+      if (Number(entry.score) >= Number(prev.score)) {
+        list[idx] = { ...prev, ...entry };
+      } else if (entry.isMe) {
+        list[idx] = { ...prev, name: entry.name, avatar: entry.avatar };
+      }
+    } else {
+      list.push(entry);
+    }
+    list.sort((a, b) => Number(b.score) - Number(a.score) || Number(b.maxPack || 1) - Number(a.maxPack || 1));
+    saveLocalLeaderboard(list);
+  }
+  function syncProfileInputs() {
+    if (lbAvatarBtn) lbAvatarBtn.textContent = playerAvatar;
+    const savedName = localStorage.getItem('sayan_runner_name') || '';
+    if (lbNameInput && lbNameInput.value !== savedName) lbNameInput.value = savedName;
+    if (playerNameInput && playerNameInput.value !== savedName) playerNameInput.value = savedName;
+  }
+  function updateLbStatusUi(online) {
+    lbOnline = !!online;
+    if (!lbStatus) return;
+    lbStatus.classList.toggle('online', lbOnline);
+    lbStatus.textContent = lbOnline ? '🟢 Онлайн · Supabase' : '📦 Локальный топ';
+    if (lbFoot) {
+      lbFoot.textContent = lbOnline
+        ? 'Общая таблица онлайн (Supabase). Нажми 👻 рядом с игроком, чтобы обогнать его 3D-тень.'
+        : 'Локальный топ устройства и соперников из ссылок вызова. Нажми 👻 для гонки с тенью.';
+    }
+  }
+  function getFilteredLocalEntries() {
+    const today = getDailySeed();
+    return loadLocalLeaderboard()
+      .filter((e) => e.mode === lbMode)
+      .filter((e) => lbMode !== 'daily' || Number(e.dailySeed || 0) === today)
+      .filter((e) => lbGradeFilter === 'all' || String(e.grade) === lbGradeFilter)
+      .sort((a, b) => Number(b.score) - Number(a.score) || Number(b.maxPack || 1) - Number(a.maxPack || 1))
+      .slice(0, 30);
+  }
+  function launchGhostFromEntry(entry) {
+    if (!entry || !entry.ghostRle || !entry.seed) return;
+    const frames = rleUnpack(entry.ghostRle);
+    if (!frames.length) {
+      showToast('Тень для этого забега не сохранилась', true);
+      return;
+    }
+    challengeGhost = {
+      n: String(entry.name || 'Соперник').slice(0, 14),
+      s: Number(entry.seed),
+      g: DIFF_CONFIG[String(entry.grade)] ? String(entry.grade) : '1',
+      sc: Math.max(0, Number(entry.score) || 0),
+      t: Number(entry.runTime || 0),
+      frames
+    };
+    currentGrade = challengeGhost.g;
+    dailyMode = entry.mode === 'daily';
+    document.querySelectorAll('.gbtn').forEach(b => b.classList.toggle('active', b.dataset.g === currentGrade));
+    if (dailyBtn) dailyBtn.classList.toggle('active', dailyMode);
+    refreshMenuBestLine();
+    updateChallengeBanner();
+    closeLeaderboard();
+    startGame(false);
+    showToast(`👻 Гонка против тени ${challengeGhost.n}!`);
+  }
+  function renderLeaderboardRows(entries) {
+    if (!lbList) return;
+    lbList.innerHTML = '';
+    const rows = Array.isArray(entries) ? entries : [];
+    lastRenderedLbCount = rows.length;
+    if (!rows.length) {
+      const empty = document.createElement('div');
+      empty.className = 'lb-empty';
+      empty.textContent = lbMode === 'daily'
+        ? 'В Забеге дня пока пусто. Пробеги трассу сегодня или открой ссылку вызова друга!'
+        : 'Пока нет рекордов. Пробеги первую трассу, и твой результат появится здесь!';
+      lbList.appendChild(empty);
+      return;
+    }
+    const medal = (r) => r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : String(r);
+    rows.forEach((e, idx) => {
+      const row = document.createElement('div');
+      row.className = 'lb-row' + (e.isMe ? ' me' : '');
+
+      const rk = document.createElement('span');
+      rk.className = 'lb-rank';
+      rk.textContent = medal(idx + 1);
+
+      const av = document.createElement('span');
+      av.className = 'lb-av';
+      av.textContent = e.isMe ? playerAvatar : (e.avatar || '🐱');
+
+      const main = document.createElement('div');
+      main.className = 'lb-main';
+      const nm = document.createElement('div');
+      nm.className = 'lb-name';
+      const savedNm = (localStorage.getItem('sayan_runner_name') || '').trim();
+      nm.textContent = e.isMe ? (savedNm || e.name || playerName) : String(e.name || 'Игрок');
+      if (e.isMe) {
+        const y = document.createElement('span');
+        y.className = 'lb-you';
+        y.textContent = ' (ты)';
+        nm.appendChild(y);
+      }
+      const sub = document.createElement('div');
+      sub.className = 'lb-sub';
+      const gLbl = LB_GRADE_LABELS[String(e.grade)] || 'Лёгкий';
+      sub.textContent = `${gLbl} · стая x${e.maxPack || 1}`;
+      main.append(nm, sub);
+
+      const sc = document.createElement('span');
+      sc.className = 'lb-score';
+      sc.textContent = `🐾 ${Number(e.score || 0)}`;
+
+      row.append(rk, av, main, sc);
+
+      if (e.ghostRle && e.seed) {
+        const gb = document.createElement('button');
+        gb.type = 'button';
+        gb.className = 'lb-ghost-btn';
+        gb.title = `Обогнать тень ${e.name || 'игрока'}`;
+        gb.textContent = '👻';
+        gb.addEventListener('click', () => launchGhostFromEntry(e));
+        row.appendChild(gb);
+      }
+      lbList.appendChild(row);
+    });
+  }
+  async function fetchLeaderboardOnline() {
+    if (!LB_API) return null;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+    try {
+      const qs = new URLSearchParams({
+        mode: lbMode,
+        grade: lbGradeFilter,
+        limit: '30'
+      });
+      if (lbMode === 'daily') qs.set('seed', String(getDailySeed()));
+      const res = await fetch(`${LB_API}/api/leaderboard?${qs.toString()}`, {
+        method: 'GET',
+        headers: { Accept: 'application/json', 'X-Runner-Device': lbDeviceId },
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (!data || !Array.isArray(data.entries)) return null;
+      return data.entries;
+    } catch (_) {
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+  async function refreshLeaderboard() {
+    const reqId = ++lbReqSeq;
+    renderLeaderboardRows(getFilteredLocalEntries());
+    const onlineEntries = await fetchLeaderboardOnline();
+    if (reqId !== lbReqSeq) return;
+    if (onlineEntries) {
+      updateLbStatusUi(true);
+      renderLeaderboardRows(onlineEntries);
+    } else {
+      updateLbStatusUi(false);
+      renderLeaderboardRows(getFilteredLocalEntries());
+    }
+  }
+  function openLeaderboard() {
+    if (!lbOverlay) return;
+    if (state === 'play') togglePause();
+    syncProfileInputs();
+    lbOverlay.classList.remove('hidden');
+    refreshLeaderboard();
+  }
+  function closeLeaderboard() {
+    if (!lbOverlay) return;
+    lbOverlay.classList.add('hidden');
+  }
+  async function submitLeaderboardScore(entry) {
+    if (!LB_API || !entry || entry.score < 1) return;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+    try {
+      await fetch(`${LB_API}/api/score`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          deviceId: lbDeviceId,
+          playerName: entry.name,
+          avatar: entry.avatar,
+          mode: entry.mode,
+          grade: entry.grade,
+          dailySeed: entry.dailySeed,
+          seed: entry.seed,
+          score: entry.score,
+          maxPack: entry.maxPack,
+          correctGates: entry.correctGates,
+          runTime: entry.runTime,
+          ghostRle: entry.ghostRle
+        }),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+    } catch (_) {
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
   let activeBoss = null;
   const elBest = document.getElementById('best');
   const elCombo = document.getElementById('combo');
@@ -3269,8 +3855,59 @@
     playerNameInput.addEventListener('input', () => {
       playerName = playerNameInput.value.trim().slice(0, 14) || 'Саян-игрок';
       localStorage.setItem('sayan_runner_name', playerName);
+      if (lbNameInput && lbNameInput.value !== playerNameInput.value) lbNameInput.value = playerNameInput.value;
     });
   }
+  if (lbNameInput) {
+    lbNameInput.value = localStorage.getItem('sayan_runner_name') || '';
+    lbNameInput.addEventListener('keydown', e => e.stopPropagation());
+    lbNameInput.addEventListener('input', () => {
+      playerName = lbNameInput.value.trim().slice(0, 14) || 'Саян-игрок';
+      localStorage.setItem('sayan_runner_name', playerName);
+      if (playerNameInput && playerNameInput.value !== lbNameInput.value) playerNameInput.value = lbNameInput.value;
+      if (lbOverlay && !lbOverlay.classList.contains('hidden')) {
+        if (!lbOnline) renderLeaderboardRows(getFilteredLocalEntries());
+      }
+    });
+  }
+  if (lbAvatarBtn) {
+    lbAvatarBtn.textContent = playerAvatar;
+    lbAvatarBtn.addEventListener('click', () => {
+      const idx = LB_AVATARS.indexOf(playerAvatar);
+      playerAvatar = LB_AVATARS[(idx + 1) % LB_AVATARS.length];
+      try { localStorage.setItem(LB_AVATAR_KEY, playerAvatar); } catch (_) {}
+      lbAvatarBtn.textContent = playerAvatar;
+      if (lbOverlay && !lbOverlay.classList.contains('hidden') && !lbOnline) {
+        renderLeaderboardRows(getFilteredLocalEntries());
+      }
+    });
+  }
+  if (lbOpenBtn) lbOpenBtn.addEventListener('click', openLeaderboard);
+  if (lbHudBtn) lbHudBtn.addEventListener('click', openLeaderboard);
+  if (lbCloseBtn) lbCloseBtn.addEventListener('click', closeLeaderboard);
+  if (lbRefreshBtn) lbRefreshBtn.addEventListener('click', () => { refreshLeaderboard(); });
+  if (lbOverlay) lbOverlay.addEventListener('click', (e) => { if (e.target === lbOverlay) closeLeaderboard(); });
+  if (lbTabAll && lbTabDaily) {
+    lbTabAll.addEventListener('click', () => {
+      lbMode = 'all';
+      lbTabAll.classList.add('active');
+      lbTabDaily.classList.remove('active');
+      refreshLeaderboard();
+    });
+    lbTabDaily.addEventListener('click', () => {
+      lbMode = 'daily';
+      lbTabDaily.classList.add('active');
+      lbTabAll.classList.remove('active');
+      refreshLeaderboard();
+    });
+  }
+  document.querySelectorAll('.lb-gbtn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      lbGradeFilter = btn.dataset.lbg || 'all';
+      document.querySelectorAll('.lb-gbtn').forEach(b => b.classList.toggle('active', b === btn));
+      refreshLeaderboard();
+    });
+  });
   function updateChallengeBanner() {
     if (!challengeBanner || !challengeText) return;
     if (challengeGhost) {
@@ -3296,6 +3933,23 @@
         challengeGhost = parsed;
         currentGrade = DIFF_CONFIG[parsed.g] ? parsed.g : '1';
         document.querySelectorAll('.gbtn').forEach(b => b.classList.toggle('active', b.dataset.g === currentGrade));
+        const rivalIsDaily = parsed.s === getDailySeed();
+        upsertLocalLeaderboard({
+          id: `link_${parsed.n}_${parsed.s}_${parsed.sc}`,
+          name: parsed.n,
+          avatar: '👻',
+          grade: Number(currentGrade),
+          mode: rivalIsDaily ? 'daily' : 'all',
+          dailySeed: rivalIsDaily ? parsed.s : 0,
+          seed: parsed.s,
+          score: parsed.sc,
+          maxPack: 1,
+          correctGates: 0,
+          runTime: parsed.t || 0,
+          ghostRle: rlePack((parsed.frames || []).map(String)),
+          isMe: false,
+          updatedAt: new Date().toISOString()
+        });
         refreshMenuBestLine();
         updateChallengeBanner();
       }
@@ -3524,6 +4178,7 @@
     setCamReaction('assets/photo_face_closeup.jpg', 'Погнали!');
     const urlParams = new URLSearchParams(window.location.search);
     const testBoss = urlParams.get('testBoss') === '1';
+    const testTurbo = urlParams.get('testTurbo') === '1';
     const testPackVal = Number(urlParams.get('pack') || 0);
     if (testBoss && testPackVal > 1) {
       packCount = Math.min(MAX_PACK, testPackVal);
@@ -3545,8 +4200,10 @@
     ghostBeaten = false;
     ghostX = 0; ghostY = 0; ghostVelY = 0; ghostJumping = false;
     lastRunGhost = null;
+    if (sayan.userData) sayan.userData.earPinCur = testTurbo ? 1 : 0;
+    if (testTurbo) turboTimer = 8.0;
 
-    const runTut = !testBoss && !challengeGhost && (forceTutorial === true || !tutDone);
+    const runTut = !testBoss && !testTurbo && !challengeGhost && (forceTutorial === true || !tutDone);
     if (challengeGhost) {
       activeGhost = challengeGhost;
     } else if (dailyMode) {
@@ -3643,6 +4300,29 @@
         if (!prevP || score > prevP.sc) saveGhostToStorage(pKey, lastRunGhost);
       }
     }
+    if (score > 0) {
+      const lbEntry = {
+        id: 'me',
+        name: playerName,
+        avatar: playerAvatar,
+        grade: Number(currentGrade),
+        mode: dailyMode ? 'daily' : 'all',
+        dailySeed: dailyMode ? getDailySeed() : 0,
+        seed: activeSeed || getDailySeed(),
+        score,
+        maxPack,
+        correctGates,
+        runTime: Math.max(0.2, Number(runTime.toFixed(1))),
+        ghostRle: rlePack(recordedDigits),
+        isMe: true,
+        updatedAt: new Date().toISOString()
+      };
+      upsertLocalLeaderboard(lbEntry);
+      if (dailyMode) {
+        upsertLocalLeaderboard({ ...lbEntry, mode: 'all', dailySeed: 0 });
+      }
+      submitLeaderboardScore(lbEntry);
+    }
     ghostCat.visible = false;
     if (ghostBadge3D) ghostBadge3D.style.display = 'none';
     if (shareBtn && state === 'over') shareBtn.classList.add('show');
@@ -3689,6 +4369,10 @@
   }
 
   window.addEventListener('keydown', e => {
+    if (e.code === 'Escape' && lbOverlay && !lbOverlay.classList.contains('hidden')) {
+      closeLeaderboard();
+      return;
+    }
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (state === 'play' || state === 'paused') togglePause();
       return;
@@ -3808,10 +4492,16 @@
         lid.rotation.x = -0.18 - phase * 1.42;
       }
     });
-    cu.earPivots.forEach(({ pivot, baseRotZ, side }) => {
-      // Positive X tilts tips backward (+Z); -side flares ears outward left/right
-      pivot.rotation.x = pinAmount * 0.85;
-      pivot.rotation.z = baseRotZ - side * pinAmount * 0.52;
+    const prevPin = cu.earPinCur || 0;
+    const nextPin = prevPin + (pinAmount - prevPin) * Math.min(1, dt * 14);
+    cu.earPinCur = nextPin;
+    cu.earPivots.forEach(({ pivot, baseRotZ, baseY, baseZ, side }) => {
+      // Strong airplane-ear flatten: flare nearly horizontal (-side * 1.24), sweep back in Y and X, hug skull
+      pivot.rotation.z = baseRotZ - side * nextPin * 1.24;
+      pivot.rotation.y = -side * nextPin * 0.58;
+      pivot.rotation.x = nextPin * 0.72;
+      pivot.position.y = (baseY !== undefined ? baseY : 0.215) - nextPin * 0.055;
+      pivot.position.z = (baseZ !== undefined ? baseZ : -0.015) + nextPin * 0.035;
     });
   }
 
