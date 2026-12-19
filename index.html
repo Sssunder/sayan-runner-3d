@@ -571,7 +571,7 @@
   };
   const sfxCache = {};
   function playSfx(name, vol = 0.45) {
-    if (muted) return;
+    if (isMuted) return;
     try {
       if (!sfxCache[name]) {
         const a = new Audio(sfxFiles[name]);
