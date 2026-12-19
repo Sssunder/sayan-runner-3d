@@ -2323,8 +2323,8 @@
     g.add(vortex);
 
     g.position.set(0, 0, z);
-    const hpMax = Math.max(40, need * 9);
-    g.userData = { type: 'boss', need, hp: hpMax, hpMax, timer: 5.5, active: false, resolved: false, vortex, hitCd: 0 };
+    const hpMax = Math.max(90, Math.min(260, packCount * 14 + 40));
+    g.userData = { type: 'boss', need, hp: hpMax, hpMax, timer: 7.0, active: false, resolved: false, vortex, hitCd: 0 };
     scene.add(g);
     entities.push(g);
     showToast(`ПЫЛЕСОС! Жми ПРОБЕЛ / тапай!`, true);
@@ -2487,6 +2487,9 @@
       correctGates,
       wrongGates,
       turboTimer,
+      activeBoss: activeBoss ? { hp: Math.round(activeBoss.userData.hp), hpMax: activeBoss.userData.hpMax, timer: Number(activeBoss.userData.timer.toFixed(2)), active: activeBoss.userData.active } : null,
+      entityCount: entities.length,
+      waveCount,
       activeQuiz: activeQuizGate ? {
         q: activeQuizGate.userData.q.q,
         o: activeQuizGate.userData.q.o,
@@ -3047,7 +3050,7 @@
 
     // Spawn waves
     spawnTimer -= dt;
-    if (spawnTimer <= 0 && !activeQuizGate) {
+    if (spawnTimer <= 0 && !activeQuizGate && !activeBoss) {
       waveCount++;
       if (waveCount % 8 === 0) {
         spawnVacuumBoss(-52);
@@ -3117,6 +3120,17 @@
         if (!bd.active && e.position.z >= -12) {
           bd.active = true;
           activeBoss = e;
+          // Clear overlapping quiz bar & stray close obstacles so focus is 100% on the boss!
+          if (activeQuizGate) { activeQuizGate = null; }
+          qWrap.classList.remove('show');
+          for (let j = entities.length - 1; j >= 0; j--) {
+            const other = entities[j];
+            if (other !== e && other.position.z > -38) {
+              scene.remove(other);
+              entities.splice(j, 1);
+              if (j < i) i--;
+            }
+          }
           if (bossBar) bossBar.classList.add('show');
         }
         if (bd.active) {
@@ -3131,10 +3145,10 @@
             bd.vortex.material.opacity = Math.max(0, 1 - ((time * 3) % 1));
           }
           // Continuous suction pull toward the vacuum center lane!
-          playerX += (e.position.x - playerX) * Math.min(1, dt * 1.15);
+          playerX += (e.position.x - playerX) * Math.min(1, dt * 0.72);
           sayan.position.x = playerX;
           // Your pack chips down the boss automatically, faster with bigger pack + Space taps!
-          bd.hp -= dt * (packCount * 2.6 + 6);
+          bd.hp -= dt * (Math.min(18, packCount) * 0.9 + 3.5);
           bd.timer -= dt;
           if (bossFill) bossFill.style.width = Math.max(0, (bd.hp / bd.hpMax) * 100) + '%';
           if (bossLbl) bossLbl.textContent = `ПЫЛЕСОС! Жми ПРОБЕЛ (${Math.max(0, bd.timer).toFixed(1)}s)`;
@@ -3148,6 +3162,7 @@
             syncPackVisuals();
             score += 350;
             turboTimer = 3.6;
+            spawnTimer = 2.2;
             spawnBurst(e.position.x, 1.4, -10, 0x22d3ee, 30);
             spawnPopup(0, 2.5, 0, '+350 ПОБЕДА!', 'gold');
             showToast(`Пылесос повержен! ТЫГЫДЫК! (−${spent} на атаку)`);
@@ -3160,6 +3175,7 @@
             if (bossBar) bossBar.classList.remove('show');
             lives = Math.max(0, lives - 1);
             invulnTimer = 1.25;
+            spawnTimer = 2.0;
             earPinTimer = 1.1;
             shake = 0.65;
             spawnBurst(0, 1.2, 0, 0xf43f5e, 22);
